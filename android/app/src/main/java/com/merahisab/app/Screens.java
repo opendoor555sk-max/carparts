@@ -1339,7 +1339,7 @@ final class Screens {
             double q = a.db.stockOf(p.id), in = 0, out = 0;
             for (Model.Txn t : a.db.txns) {
                 if (!p.id.equals(t.prodId) || t.qty <= 0 || t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
-                if (t.type.equals("took") || t.type.equals("expense")) in += t.qty; else if (t.type.equals("gave") || t.type.equals("income")) out += t.qty;
+                if (t.type.equals("took") || t.type.equals("expense") || t.type.equals("xin") || t.type.equals("jobin")) in += t.qty; else if (t.type.equals("gave") || t.type.equals("income") || t.type.equals("jobout")) out += t.qty;
             }
             double val = q * p.rate;
             total += val;
@@ -1935,6 +1935,7 @@ final class Screens {
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.products.size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
+        tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
         tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
         tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));
         tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.listSheet("godowns"); } }));
