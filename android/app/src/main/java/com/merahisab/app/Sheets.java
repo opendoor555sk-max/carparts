@@ -343,9 +343,12 @@ final class Sheets {
     /** Every name in Item groups also becomes a product, so it can be picked in sale / purchase. */
     void ensureGroupProducts() {
         boolean added = false;
+        android.content.SharedPreferences sp = a.getSharedPreferences("mh_groups_done", 0);
+        java.util.Set<String> done = new java.util.HashSet<>(sp.getStringSet("done", new java.util.HashSet<String>()));
         for (String g : listOf(a.db.settings.groups)) {
             String n = g.trim();
-            if (n.isEmpty()) continue;
+            if (n.isEmpty() || done.contains(n.toLowerCase())) continue;
+            done.add(n.toLowerCase());
             boolean has = false;
             for (Model.Product p : a.db.products) if (p.name.trim().equalsIgnoreCase(n)) { has = true; break; }
             if (has) continue;
@@ -354,6 +357,7 @@ final class Sheets {
             a.db.products.add(p);
             added = true;
         }
+        sp.edit().putStringSet("done", done).apply();
         if (added) a.save();
     }
 
