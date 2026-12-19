@@ -649,7 +649,7 @@ final class Sheets {
             }
             s.add(Ui.btn(c, f.lines.isEmpty() ? "＋ માલ પસંદ કરો" : "＋ બીજો માલ ઉમેરો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(false); } }));
         }
-        if (a.db.settings.isRim() && f.id == null && (f.type.equals("gave") || (f.type.equals("income") && f.sale))) {
+        if (a.db.settings.isRim() && (f.type.equals("gave") || (f.type.equals("income") && f.sale))) {
             s.add(Ui.label(c, "એક્સચેન્જ / ઘેરા / સ્ક્રેપ (જરૂરી નથી · એકથી વધુ)"));
             for (int i = 0; i < f.xlines.size(); i++) {
                 final int idx = i;
@@ -841,7 +841,7 @@ final class Sheets {
         }
         if (!(total > 0)) { a.toast("રકમ લખો"); return; }
         amt = total;
-        boolean xOk = f.id == null && a.db.settings.isRim() && (f.type.equals("gave") || f.type.equals("income"));
+        boolean xOk = a.db.settings.isRim() && (f.type.equals("gave") || f.type.equals("income"));
         double xv = 0;
         StringBuilder xItems = new StringBuilder(), xNote = new StringBuilder();
         if (xOk) for (String[] l : f.xlines) {
@@ -912,9 +912,11 @@ final class Sheets {
             }
         }
         if (!replaced) a.db.txns.add(rec);
+        for (int i = a.db.txns.size() - 1; i >= 0; i--) if (a.db.txns.get(i).id.equals(rec.id + "_x")) a.db.txns.remove(i);
         if (xItems.length() > 0) {
             Model.Txn xr = new Model.Txn();
-            xr.id = a.uid();
+            xr.id = rec.id + "_x";
+            xr.cat = f.xCut ? "cut" : "add";
             xr.ts = rec.ts + 2; xr.upd = xr.ts; xr.by = rec.by;
             xr.date = f.date;
             xr.type = "xin";
@@ -1017,6 +1019,23 @@ final class Sheets {
                 f.amount = Fmt.plain(tx.amount).replace(",", ""); f.note = tx.note; f.date = tx.date;
                 f.mode = tx.mode.isEmpty() ? "cash" : tx.mode; f.cat = tx.cat.isEmpty() ? "અન્ય" : tx.cat; f.due = tx.due; f.lock = true;
                 f.prodId = tx.prodId; f.qty = tx.qty > 0 ? Fmt.plain(tx.qty).replace(",", "") : ""; for (String[] it : Model.items(tx)) f.lines.add(new String[]{it[0], it[1], it[2]}); f.centre = tx.centre; f.gst = tx.gst >= 0 ? tx.gst : -1;
+                if (tx.type.equals("income") && !tx.items.isEmpty()) f.sale = true;
+                if (tx.type.equals("expense") && !tx.items.isEmpty()) f.purch = true;
+                Model.Txn xt = null;
+                for (Model.Txn t2 : a.db.txns) if (t2.id.equals(tx.id + "_x")) { xt = t2; break; }
+                if (xt != null) {
+                    f.xCut = "cut".equals(xt.cat);
+                    for (String[] it : Model.items(xt)) {
+                        Model.Product xp = a.db.product(it[0]);
+                        boolean scrap = xp != null && xp.name.trim().equalsIgnoreCase("SCRAP");
+                        double q = parseD(it[1]), r = parseD(it[2]);
+                        f.xlines.add(new String[]{it[0], Fmt.plain(q).replace(",", ""), Fmt.plain(scrap ? q * r : r).replace(",", ""), scrap ? "T" : ""});
+                    }
+                    if (f.xCut) f.amount = Fmt.plain(tx.amount + xt.amount).replace(",", "");
+                }
+                int cut = f.note.indexOf(" · એક્સચેન્જ ભાવ ");
+                if (cut < 0) cut = f.note.indexOf(" · વેચાણ ₹");
+                if (cut >= 0) f.note = f.note.substring(0, cut);
                 openEntry(f);
             }
         }));
@@ -1024,7 +1043,7 @@ final class Sheets {
             @Override public void run() {
                 confirm("આ નોંધ કાઢી નાખવી છે?", "હા, કાઢી નાખો", new Runnable() {
                     @Override public void run() {
-                        for (int i = 0; i < a.db.txns.size(); i++) if (a.db.txns.get(i).id.equals(id)) { a.db.txns.remove(i); break; }
+                        for (int i = a.db.txns.size() - 1; i >= 0; i--) if (a.db.txns.get(i).id.equals(id) || a.db.txns.get(i).id.equals(id + "_x")) a.db.txns.remove(i);
                         a.save(); a.render(); a.toast("નોંધ કાઢી નાખી");
                     }
                 });
