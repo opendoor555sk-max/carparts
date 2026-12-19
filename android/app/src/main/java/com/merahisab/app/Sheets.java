@@ -79,7 +79,11 @@ final class Sheets {
     /** The "GHERA" (exchange / old) twin of an item; made once, then reused. */
     private Model.Product gheraOf(Model.Product p) {
         if (p.name.trim().toUpperCase().endsWith("GHERA")) return p;
-        String gn = p.name.trim() + " GHERA";
+        String base = p.name.trim();
+        String first = base.split("\\s+")[0];
+        if (first.matches(".*\\d.*")) base = first;
+        else base = base.replaceAll("(?i)\\b(NEW|OLD|NAVU|NAVO|JUNU)\\b", "").replaceAll("\\s+", " ").trim();
+        String gn = base + " GHERA";
         for (Model.Product q : a.db.shown()) if (q.name.trim().equalsIgnoreCase(gn)) return q;
         Model.Product g = new Model.Product();
         g.id = a.uid(); g.name = gn; g.unit = p.unit; g.group = "GHERA"; g.godown = p.godown; g.biz = a.db.settings.bizKey();
@@ -2095,7 +2099,7 @@ final class Sheets {
             @Override public void run() {
                 keep.run();
                 String n = pfName.trim();
-                if (n.isEmpty() || pfRate.trim().isEmpty()) { a.toast("નામ અને રેટ લખો"); return; }
+                if (n.isEmpty()) { a.toast("નામ લખો"); return; }
                 Model.Product p = ex != null ? ex : new Model.Product();
                 if (ex == null) { p.id = a.uid(); p.biz = a.db.settings.bizKey(); a.db.products.add(p); }
                 p.name = n; p.rate = parseD(pfRate); p.unit = pfUnit; p.openQty = parseD(pfQty); p.group = pfGroup; p.godown = pfGodown;
