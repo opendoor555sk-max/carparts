@@ -780,6 +780,9 @@ final class Screens {
             case "jobout": glyph = "📤"; tag = "જોબ મોકલ્યું"; good = true; break;
             case "jobin": glyph = "📥"; tag = "જોબ આવ્યું"; good = false; break;
             case "move": glyph = "🔁"; tag = "ગોડાઉન બદલ્યું"; good = true; break;
+            case "zpay": glyph = "🕌"; tag = "ઝકાત"; good = false; break;
+            case "cpay": glyph = "🤲"; tag = "અલ્લાહ વાસ્તે"; good = false; break;
+            case "draw": glyph = "👤"; tag = "ઉપાડ"; good = false; break;
             case "make": glyph = "🏭"; tag = "ઉત્પાદન"; good = true; break;
             default: glyph = t.items.isEmpty() ? "🧾" : "🛒"; tag = t.items.isEmpty() ? "ખર્ચ" : "ખરીદી"; good = false;
         }
@@ -1291,6 +1294,52 @@ final class Screens {
         return v;
     }
 
+    double netProfit(String from, String to) {
+        String[] r = {from, to};
+        Fin f = fin(r[0], r[1]);
+        double creditSale = 0, cashSale = 0, otherInc = 0, creditBuy = 0, cashBuy = 0, labour = 0;
+        Map<String, Double> exp = new java.util.LinkedHashMap<>();
+        for (Model.Txn t : a.db.txns) {
+            if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
+            switch (t.type) {
+                case "gave": creditSale += t.amount; break;
+                case "income": if (!t.items.isEmpty() || !t.prodId.isEmpty()) cashSale += t.amount; else otherInc += t.amount; break;
+                case "took": creditBuy += t.amount; break;
+                case "jobin": labour += t.amount; break;
+                case "expense":
+                    if (!t.items.isEmpty() || !t.prodId.isEmpty() || "માલ ખરીદી".equals(t.cat)) cashBuy += t.amount;
+                    else { String k = t.cat.isEmpty() ? "અન્ય" : t.cat; Double o = exp.get(k); exp.put(k, (o == null ? 0 : o) + t.amount); }
+                    break;
+                default:
+            }
+        }
+        String endNext = Fmt.addDays(r[1], 1);
+        double openStock = stockValueBefore(r[0]), closeStock = stockValueBefore(endNext);
+        double sales = creditSale + cashSale, purch = creditBuy + cashBuy;
+        double gross = sales - purch + closeStock - openStock;
+        double expTot = labour + f.badDebt;
+        for (double v : exp.values()) expTot += v;
+        double net = gross + otherInc + f.discount - expTot;
+        return net;
+    }
+
+    List<String> partnerList() {
+        List<String> l = Sheets.listOf(a.db.settings.partners);
+        return l;
+    }
+
+    /** {zakat, charity, remaining, partner1, partner2, ...} for a profit (no zakat/charity on loss). */
+    double[] shareSplit(double net) {
+        List<String> ps = partnerList();
+        double z = net > 0 ? net * Sheets.parseD(a.db.settings.pZakat) / 100 : 0;
+        double ch = net > 0 ? net * Sheets.parseD(a.db.settings.pCharity) / 100 : 0;
+        double rem = net - z - ch;
+        double[] o = new double[3 + ps.size()];
+        o[0] = z; o[1] = ch; o[2] = rem;
+        for (int i = 0; i < ps.size(); i++) o[3 + i] = rem / ps.size();
+        return o;
+    }
+
     private LinearLayout profitLossPage() {
         String[] r = rpRange();
         Fin f = fin(r[0], r[1]);
@@ -1342,6 +1391,15 @@ final class Screens {
         rows.add(rt("કુલ ખર્ચ", expTot, Ui.RED));
         rows.add(rh("પરિણામ"));
         rows.add(rt(net >= 0 ? "ચોખ્ખો નફો" : "ચોખ્ખું નુકસાન", Math.abs(net), net >= 0 ? Ui.GREEN : Ui.RED));
+        if (a.db.settings.isRim()) {
+            double[] sh = shareSplit(net);
+            List<String> ps = partnerList();
+            rows.add(rh("નફાની વહેંચણી"));
+            rows.add(rl("ઝકાત માટે અલગ (" + a.db.settings.pZakat + "%)", sh[0], Ui.TEXT));
+            rows.add(rl("અલ્લાહ વાસ્તે (" + a.db.settings.pCharity + "%)", sh[1], Ui.TEXT));
+            rows.add(rt("વહેંચવા માટે બાકી", sh[2], sh[2] >= 0 ? Ui.GREEN : Ui.RED));
+            for (int i = 0; i < ps.size(); i++) rows.add(rl(ps.get(i) + " (1/" + ps.size() + ")", sh[3 + i], sh[3 + i] >= 0 ? Ui.GREEN : Ui.RED));
+        }
         rows.add(rn("સ્ટોકની કિંમત: માલનો રેટ, ન હોય તો ખરીદીનો સરેરાશ ભાવ."));
         rows.add(rn("ઉધાર વેચાણ/ખરીદી લખતી વખતે જ ગણાય છે, પૈસા આવે ત્યારે નહીં."));
         return reportPage("નફો-નુકસાન", rpLabel(), true, rows);
@@ -2030,6 +2088,7 @@ final class Screens {
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.shown().size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
+        if (a.db.settings.isRim()) tiles.add(masterTile("🤝", "ભાગીદાર / ઝકાત", "નફો, ઉપાડ, ઝકાત", new Runnable() { @Override public void run() { sh.shareSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.manageList("groups"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.manageList("units"); } }));

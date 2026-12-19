@@ -236,6 +236,102 @@ final class Sheets {
         s.show();
     }
 
+    // ---------- partners / zakat ----------
+    private String shKind = "", shAmt = "", shWho = "", shNote = "", shMode = "cash";
+
+    void shareSheet() {
+        Ui.Sheet s = open("ભાગીદાર / ઝકાત");
+        double net = a.screens.netProfit("0000-01-01", "9999-12-30");
+        double[] sp = a.screens.shareSplit(net);
+        List<String> ps = a.screens.partnerList();
+        double zPaid = 0, cPaid = 0;
+        double[] drawn = new double[ps.size()];
+        for (Model.Txn t : a.db.txns) {
+            if (t.type.equals("zpay")) zPaid += t.amount;
+            else if (t.type.equals("cpay")) cPaid += t.amount;
+            else if (t.type.equals("draw")) { int k = ps.indexOf(t.cat); if (k >= 0) drawn[k] += t.amount; }
+        }
+        s.add(Ui.t(c, I18n.tr("અત્યાર સુધીનો કુલ ચોખ્ખો નફો") + ": " + Fmt.money(net), 15, net >= 0 ? Ui.GREEN : Ui.RED, true));
+        LinearLayout box = Ui.v(c);
+        addShareRow(box, "🕌 " + I18n.tr("ઝકાત") + " (" + a.db.settings.pZakat + "%)", sp[0], zPaid);
+        addShareRow(box, "🤲 " + I18n.tr("અલ્લાહ વાસ્તે") + " (" + a.db.settings.pCharity + "%)", sp[1], cPaid);
+        for (int i = 0; i < ps.size(); i++) addShareRow(box, "👤 " + ps.get(i), sp[3 + i], drawn[i]);
+        s.add(scrollBox(box, 340));
+        s.add(Ui.btn(c, "🕌 ઝકાત ચૂકવી", "primary", new Runnable() { @Override public void run() { shKind = "zpay"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
+        s.add(Ui.btn(c, "🤲 અલ્લાહ વાસ્તે આપ્યા", "primary", new Runnable() { @Override public void run() { shKind = "cpay"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
+        s.add(Ui.btn(c, "👤 ભાગીદારનો ઉપાડ", "primary", new Runnable() { @Override public void run() { shKind = "draw"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
+        if (!a.isStaff()) s.add(Ui.btn(c, "⚙ ટકા અને ભાગીદારનાં નામ", "ghost", new Runnable() { @Override public void run() { shareSettings(); } }));
+        s.add(Ui.btn(c, "બંધ કરો", "ghost", new Runnable() { @Override public void run() { close(); } }));
+        s.show();
+    }
+
+    private void addShareRow(LinearLayout box, String name, double share, double paid) {
+        LinearLayout row = Ui.v(c);
+        row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+        Ui.pad(row, 12, 10, 12, 10);
+        LinearLayout.LayoutParams rp = Ui.fillW();
+        rp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+        row.setLayoutParams(rp);
+        row.addView(Ui.t(c, name, 15, Ui.TEXT, true));
+        row.addView(Ui.t(c, I18n.tr("ભાગમાં આવ્યું") + " " + Fmt.money(share) + " · " + I18n.tr("આપ્યું / ઉપાડ") + " " + Fmt.money(paid), 12, Ui.MUTED, false));
+        double bal = share - paid;
+        row.addView(Ui.t(c, I18n.tr("બાકી") + " " + Fmt.money(bal), 14, bal >= 0 ? Ui.GREEN : Ui.RED, true));
+        box.addView(row);
+    }
+
+    private void sharePayForm() {
+        final boolean draw = shKind.equals("draw");
+        Ui.Sheet s = open(shKind.equals("zpay") ? "🕌 ઝકાત ચૂકવી" : shKind.equals("cpay") ? "🤲 અલ્લાહ વાસ્તે આપ્યા" : "👤 ભાગીદારનો ઉપાડ");
+        final EditText amt = Ui.fld(c, "રકમ ₹", shAmt, Ui.IN_NUM);
+        final EditText note = Ui.fld(c, "નોંધ (જરૂરી નથી)", shNote, Ui.IN_PLAIN);
+        final Runnable keep = new Runnable() { @Override public void run() { shAmt = amt.getText().toString(); shNote = note.getText().toString(); } };
+        if (draw) {
+            s.add(Ui.label(c, "ભાગીદાર"));
+            LinearLayout pl = Ui.v(c);
+            for (final String p : a.screens.partnerList()) pl.addView(Ui.btn(c, (p.equals(shWho) ? "✓ " : "") + p, p.equals(shWho) ? "primary" : "ghost", new Runnable() { @Override public void run() { keep.run(); shWho = p; sharePayForm(); } }));
+            s.add(pl);
+        }
+        s.add(Ui.label(c, "રકમ ₹"));
+        s.add(amt);
+        String[][] ms = {{"cash", "રોકડ"}, {"upi", "UPI/બેંક"}};
+        s.add(seg(ms, shMode, new java.util.function.Consumer<String>() { @Override public void accept(String v) { keep.run(); shMode = v; sharePayForm(); } }));
+        s.add(Ui.label(c, "નોંધ (જરૂરી નથી)"));
+        s.add(note);
+        s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() { @Override public void run() {
+            keep.run();
+            double v = parseD(shAmt);
+            if (!(v > 0)) { a.toast("રકમ લખો"); return; }
+            if (draw && shWho.isEmpty()) { a.toast("ભાગીદાર પસંદ કરો"); return; }
+            Model.Txn t = new Model.Txn();
+            t.id = a.uid(); t.by = a.who(); t.ts = System.currentTimeMillis(); t.upd = t.ts; t.date = Fmt.today();
+            t.type = shKind; t.amount = v; t.mode = shMode; t.cat = draw ? shWho : "";
+            t.note = (draw ? shWho + " · " : "") + shNote.trim();
+            a.db.txns.add(t);
+            a.save(); a.render();
+            a.toast("નોંધ થઈ ગઈ");
+            shareSheet();
+        } }));
+        s.add(Ui.btn(c, "રદ કરો", "ghost", new Runnable() { @Override public void run() { shareSheet(); } }));
+        s.show();
+    }
+
+    private void shareSettings() {
+        final Model.Settings st = a.db.settings;
+        Ui.Sheet s = open("⚙ ટકા અને ભાગીદારનાં નામ");
+        s.add(Ui.label(c, "ઝકાત %"));
+        final EditText z = Ui.fld(c, "2.5", st.pZakat, Ui.IN_NUM); s.add(z);
+        s.add(Ui.label(c, "અલ્લાહ વાસ્તે %"));
+        final EditText ch = Ui.fld(c, "1", st.pCharity, Ui.IN_NUM); s.add(ch);
+        s.add(Ui.label(c, "ભાગીદારનાં નામ (; થી અલગ)"));
+        final EditText ps = Ui.fld(c, "ઉમરભાઈ;મોહસિન અલી;કૈયુમભાઈ", st.partners, Ui.IN_PLAIN); s.add(ps);
+        s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() { @Override public void run() {
+            st.pZakat = z.getText().toString().trim(); st.pCharity = ch.getText().toString().trim(); st.partners = ps.getText().toString().trim();
+            a.save(); a.render(); shareSheet();
+        } }));
+        s.add(Ui.btn(c, "રદ કરો", "ghost", new Runnable() { @Override public void run() { shareSheet(); } }));
+        s.show();
+    }
+
     private String pkQ = "";
 
     /** The "GHERA" (exchange / old) twin of an item; made once, then reused. */
