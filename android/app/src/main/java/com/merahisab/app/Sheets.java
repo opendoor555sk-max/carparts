@@ -605,15 +605,10 @@ final class Sheets {
         }
         if (f.type.equals("expense") && !f.purch) {
             s.add(Ui.label(c, "ખર્ચનો પ્રકાર"));
-            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
-            hs.setHorizontalScrollBarEnabled(false);
-            LinearLayout cl = Ui.h(c);
-            Ui.pad(cl, 0, 6, 0, 0);
-            for (final String cat : Fmt.CATS) {
-                cl.addView(Ui.chip(c, cat, cat.equals(f.cat), new Runnable() { @Override public void run() { syncForm(); form.cat = cat; renderForm(); } }));
-            }
-            hs.addView(cl);
-            s.add(hs);
+            s.add(Ui.btn(c, (f.cat.isEmpty() ? "પસંદ કરો" : f.cat) + "  ▾", "ghost", new Runnable() { @Override public void run() {
+                syncForm();
+                listPicker("ખર્ચનો પ્રકાર", "ecats", form.cat, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { form.cat = v; } }, new Runnable() { @Override public void run() { renderForm(); } });
+            } }));
         }
         boolean prodOn = !a.db.settings.biz.equals("service") && !a.db.shown().isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
         if (prodOn) {
@@ -690,16 +685,10 @@ final class Sheets {
         }
         if (!a.db.settings.centres.isEmpty() && (f.type.equals("expense") || f.type.equals("income"))) {
             s.add(Ui.label(c, "ખર્ચ કેન્દ્ર (જરૂરી નથી)"));
-            android.widget.HorizontalScrollView hc = new android.widget.HorizontalScrollView(c);
-            hc.setHorizontalScrollBarEnabled(false);
-            LinearLayout cc = Ui.h(c);
-            Ui.pad(cc, 0, 6, 0, 0);
-            cc.addView(Ui.chip(c, "કોઈ નહીં", f.centre.isEmpty(), new Runnable() { @Override public void run() { syncForm(); form.centre = ""; renderForm(); } }));
-            for (final String ctr : listOf(a.db.settings.centres)) {
-                cc.addView(Ui.chip(c, ctr, ctr.equals(f.centre), new Runnable() { @Override public void run() { syncForm(); form.centre = ctr; renderForm(); } }));
-            }
-            hc.addView(cc);
-            s.add(hc);
+            s.add(Ui.btn(c, (f.centre.isEmpty() ? "કોઈ નહીં" : f.centre) + "  ▾", "ghost", new Runnable() { @Override public void run() {
+                syncForm();
+                listPicker("ખર્ચ કેન્દ્ર", "centres", form.centre, true, new java.util.function.Consumer<String>() { @Override public void accept(String v) { form.centre = v; } }, new Runnable() { @Override public void run() { renderForm(); } });
+            } }));
         }
         if (a.db.settings.gstOn && (f.type.equals("gave") || f.type.equals("income"))) {
             s.add(Ui.label(c, "GST % (રકમમાં GST શામેલ છે)"));
@@ -1620,6 +1609,118 @@ final class Sheets {
         return out;
     }
 
+    List<String> expCats() {
+        List<String> l = listOf(a.db.settings.ecats);
+        if (l.isEmpty()) l = new ArrayList<>(java.util.Arrays.asList(Fmt.CATS));
+        return l;
+    }
+
+    private List<String> listOfKind(String kind) {
+        Model.Settings st = a.db.settings;
+        if (kind.equals("units")) return unitList();
+        if (kind.equals("ecats")) return expCats();
+        return listOf(kind.equals("groups") ? st.groups : kind.equals("godowns") ? st.godowns : st.centres);
+    }
+
+    private void setListOfKind(String kind, List<String> l) {
+        Model.Settings st = a.db.settings;
+        String j = joinList(l);
+        if (kind.equals("units")) st.units = j; else if (kind.equals("groups")) st.groups = j; else if (kind.equals("godowns")) st.godowns = j;
+        else if (kind.equals("ecats")) st.ecats = j; else st.centres = j;
+    }
+
+    private void renameInKind(String kind, String from, String to) {
+        for (Model.Product p : a.db.products) {
+            if (kind.equals("units") && p.unit.equals(from)) p.unit = to;
+            if (kind.equals("groups") && p.group.equals(from)) p.group = to;
+            if (kind.equals("godowns") && p.godown.equals(from)) p.godown = to;
+        }
+        for (Model.Txn t : a.db.txns) {
+            if (kind.equals("ecats") && t.cat.equals(from)) t.cat = to;
+            if (kind.equals("centres") && t.centre.equals(from)) t.centre = to;
+        }
+    }
+
+    private String lpQ = "";
+
+    /** Scrolling list with search, add new and rename; used for every pick-list. */
+    void listPicker(final String title, final String kind, final String cur, final boolean allowNone, final java.util.function.Consumer<String> pick, final Runnable back) {
+        final Ui.Sheet s = open(title);
+        final EditText q = Ui.fld(c, "🔍 શોધો અથવા નવું નામ લખો...", lpQ, Ui.IN_PLAIN);
+        s.add(q);
+        final LinearLayout list = Ui.v(c);
+        final Runnable fill = new Runnable() { @Override public void run() {
+            list.removeAllViews();
+            final String typed = q.getText().toString().trim();
+            lpQ = q.getText().toString();
+            String k = typed.toLowerCase();
+            List<String> items = listOfKind(kind);
+            boolean exact = false;
+            if (allowNone && k.isEmpty()) list.addView(Ui.btn(c, (cur.isEmpty() ? "✓ " : "") + "કોઈ નહીં", "ghost", new Runnable() { @Override public void run() { lpQ = ""; pick.accept(""); back.run(); } }));
+            for (final String it : items) {
+                if (it.equalsIgnoreCase(typed)) exact = true;
+                if (!k.isEmpty() && !it.toLowerCase().contains(k)) continue;
+                LinearLayout row = Ui.h(c);
+                row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+                Ui.pad(row, 12, 10, 12, 10);
+                LinearLayout.LayoutParams rp = Ui.fillW();
+                rp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+                row.setLayoutParams(rp);
+                TextView nmv = Ui.t(c, (it.equals(cur) ? "✓ " : "") + it, 15, Ui.TEXT, it.equals(cur));
+                row.addView(nmv, Ui.weight(1));
+                Ui.tap(nmv, new Runnable() { @Override public void run() { lpQ = ""; pick.accept(it); back.run(); } });
+                if (!a.isStaff()) {
+                    TextView ed = Ui.t(c, "✎", 18, Ui.ACCENT, true);
+                    Ui.pad(ed, 12, 0, 4, 0);
+                    Ui.tap(ed, new Runnable() { @Override public void run() { renameSheet(title, kind, it, cur, allowNone, pick, back); } });
+                    row.addView(ed);
+                }
+                list.addView(row);
+            }
+            if (!typed.isEmpty() && !exact && !a.isStaff()) {
+                list.addView(Ui.btn(c, "＋ “" + typed + "” ઉમેરો", "primary", new Runnable() { @Override public void run() {
+                    List<String> l = new ArrayList<>(listOfKind(kind));
+                    l.add(typed);
+                    setListOfKind(kind, l);
+                    a.save();
+                    lpQ = "";
+                    pick.accept(typed);
+                    back.run();
+                } }));
+            }
+        } };
+        fill.run();
+        Ui.onText(q, fill);
+        s.add(scrollBox(list, 380));
+        s.add(Ui.btn(c, "પાછા જાઓ", "ghost", new Runnable() { @Override public void run() { lpQ = ""; back.run(); } }));
+        s.show();
+    }
+
+    private void renameSheet(final String title, final String kind, final String old, final String cur, final boolean allowNone, final java.util.function.Consumer<String> pick, final Runnable back) {
+        Ui.Sheet s = open("નામ બદલો");
+        final EditText e = Ui.fld(c, "નવું નામ", old, Ui.IN_PLAIN);
+        s.add(e);
+        s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() { @Override public void run() {
+            String nv = e.getText().toString().trim();
+            if (nv.isEmpty()) { a.toast("નામ લખો"); return; }
+            List<String> l = new ArrayList<>(listOfKind(kind));
+            for (int i = 0; i < l.size(); i++) if (l.get(i).equals(old)) l.set(i, nv);
+            setListOfKind(kind, l);
+            renameInKind(kind, old, nv);
+            a.save();
+            listPicker(title, kind, cur.equals(old) ? nv : cur, allowNone, pick, back);
+        } }));
+        s.add(Ui.btn(c, "🗑 કાઢી નાખો", "danger", new Runnable() { @Override public void run() {
+            List<String> l = new ArrayList<>(listOfKind(kind));
+            l.remove(old);
+            setListOfKind(kind, l);
+            a.save();
+            listPicker(title, kind, cur.equals(old) ? "" : cur, allowNone, pick, back);
+        } }));
+        s.add(Ui.btn(c, "રદ કરો", "ghost", new Runnable() { @Override public void run() { listPicker(title, kind, cur, allowNone, pick, back); } }));
+        s.show();
+    }
+
     static String joinList(List<String> l) {
         StringBuilder sb = new StringBuilder();
         for (String x : l) sb.append(sb.length() > 0 ? ";" : "").append(x);
@@ -1667,7 +1768,7 @@ final class Sheets {
         double tot = 0;
         for (double v : m.values()) tot += v;
         LinearLayout list = Ui.v(c);
-        for (String cat : Fmt.CATS) {
+        for (String cat : expCats()) {
             Double v = m.get(cat);
             double x = v == null ? 0 : v;
             LinearLayout r = Ui.v(c);
@@ -1692,7 +1793,7 @@ final class Sheets {
         Map<String, Double> spent = monthExpenseByCat();
         LinearLayout list = Ui.v(c);
         final List<EditText> fields = new ArrayList<>();
-        for (String cat : Fmt.CATS) {
+        for (String cat : expCats()) {
             double b = budgetOf(st.budgets, cat);
             Double v = spent.get(cat);
             double x = v == null ? 0 : v;
@@ -1984,15 +2085,12 @@ final class Sheets {
         final EditText qty = Ui.fld(c, "0", pfQty, Ui.IN_NUM); s.add(qty);
         final Runnable keep = new Runnable() { @Override public void run() { pfName = nm.getText().toString(); pfRate = rate.getText().toString(); pfQty = qty.getText().toString(); } };
         s.add(Ui.label(c, "એકમ"));
-        s.add(chipScroll(unitList(), pfUnit, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { keep.run(); pfUnit = v; renderProdForm(ex); } }));
-        if (!listOf(a.db.settings.groups).isEmpty()) {
-            s.add(Ui.label(c, "માલ વર્ગ"));
-            s.add(chipScroll(listOf(a.db.settings.groups), pfGroup, true, new java.util.function.Consumer<String>() { @Override public void accept(String v) { keep.run(); pfGroup = v; renderProdForm(ex); } }));
-        }
-        if (!listOf(a.db.settings.godowns).isEmpty()) {
-            s.add(Ui.label(c, "ગોડાઉન"));
-            s.add(chipScroll(listOf(a.db.settings.godowns), pfGodown, true, new java.util.function.Consumer<String>() { @Override public void accept(String v) { keep.run(); pfGodown = v; renderProdForm(ex); } }));
-        }
+        final Runnable backP = new Runnable() { @Override public void run() { renderProdForm(ex); } };
+        s.add(Ui.btn(c, (pfUnit.isEmpty() ? "પસંદ કરો" : pfUnit) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("એકમ", "units", pfUnit, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { pfUnit = v; } }, backP); } }));
+        s.add(Ui.label(c, "માલ વર્ગ"));
+        s.add(Ui.btn(c, (pfGroup.isEmpty() ? "કોઈ નહીં" : pfGroup) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("માલ વર્ગ", "groups", pfGroup, true, new java.util.function.Consumer<String>() { @Override public void accept(String v) { pfGroup = v; } }, backP); } }));
+        s.add(Ui.label(c, "ગોડાઉન"));
+        s.add(Ui.btn(c, (pfGodown.isEmpty() ? "કોઈ નહીં" : pfGodown) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("ગોડાઉન", "godowns", pfGodown, true, new java.util.function.Consumer<String>() { @Override public void accept(String v) { pfGodown = v; } }, backP); } }));
         s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() {
             @Override public void run() {
                 keep.run();
@@ -2269,7 +2367,7 @@ final class Sheets {
             if ("expense".equals(r.type)) {
                 q.cat = "અન્ય";
                 String first = q.note.isEmpty() ? "" : q.note.split(" ")[0];
-                for (String cat : Fmt.CATS) {
+                for (String cat : expCats()) {
                     for (String w : cat.split("/")) if (!first.isEmpty() && Parser.normText(w).equals(Parser.normText(first))) q.cat = cat;
                 }
             }

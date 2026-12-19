@@ -79,7 +79,7 @@ public final class Model {
 
     public static final class Settings {
         public String owner = "", shop = "", phone = "", addr = "", lang = "gu-IN", theme = "system", upiId = "", upiName = "",
-                pinHash = "", bio = "", lastBackup = "", deviceId = "", budgets = "", units = "", groups = "", godowns = "", centres = "", gstin = "";
+                pinHash = "", bio = "", lastBackup = "", deviceId = "", budgets = "", units = "", groups = "", godowns = "", centres = "", gstin = "", ecats = "";
         public double openCash, openBank;
         public String biz = "store", bizCat = "";
         public boolean isRim() { return "store".equals(biz) && "rimplate".equals(bizCat); }
@@ -330,7 +330,7 @@ public final class Model {
             s.put("owner", settings.owner); s.put("shop", settings.shop); s.put("phone", settings.phone); s.put("addr", settings.addr);
             s.put("lang", settings.lang); s.put("theme", settings.theme); s.put("openCash", settings.openCash); s.put("openBank", settings.openBank);
             s.put("upiId", settings.upiId); s.put("upiName", settings.upiName); s.put("productMode", settings.productMode); s.put("biz", settings.biz); s.put("bizCat", settings.bizCat); s.put("setupDone", settings.setupDone); s.put("budgets", settings.budgets);
-            s.put("units", settings.units); s.put("groups", settings.groups); s.put("godowns", settings.godowns); s.put("centres", settings.centres);
+            s.put("units", settings.units); s.put("groups", settings.groups); s.put("godowns", settings.godowns); s.put("centres", settings.centres); s.put("ecats", settings.ecats);
             s.put("gstin", settings.gstin); s.put("gstOn", settings.gstOn); s.put("gstRate", settings.gstRate);
             s.put("speak", settings.speak); s.put("pinHash", settings.pinHash); s.put("bio", settings.bio);
             s.put("lastBackup", settings.lastBackup); s.put("deviceId", settings.deviceId);
@@ -444,7 +444,7 @@ public final class Model {
                 s.upiId = str(m, "upiId"); s.upiName = str(m, "upiName");
                 s.productMode = Boolean.TRUE.equals(m.get("productMode"));
                 s.biz = str(m, "biz").equals("service") ? "service" : "store"; s.bizCat = str(m, "bizCat"); if (str(m, "biz").equals("rimplate")) s.bizCat = "rimplate"; s.budgets = str(m, "budgets");
-                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.gstin = str(m, "gstin");
+                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.ecats = str(m, "ecats"); s.gstin = str(m, "gstin");
                 s.gstOn = Boolean.TRUE.equals(m.get("gstOn")); s.gstRate = m.get("gstRate") instanceof Number ? ((Number) m.get("gstRate")).doubleValue() : 18; s.setupDone = Boolean.TRUE.equals(m.get("setupDone"));
                 s.speak = !Boolean.FALSE.equals(m.get("speak"));
                 s.pinHash = str(m, "pinHash"); s.bio = str(m, "bio"); s.lastBackup = str(m, "lastBackup"); s.deviceId = str(m, "deviceId");
