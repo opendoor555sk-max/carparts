@@ -1278,24 +1278,69 @@ final class Screens {
         return root;
     }
 
+    /** Value of stock on hand at the start of a day (entries before that date). */
+    private double stockValueBefore(String date) {
+        double v = 0;
+        for (Model.Product p : a.db.shown()) {
+            double q = p.openQty;
+            for (Model.Txn t : a.db.txns) if (t.date.compareTo(date) < 0) q += Model.qtyOf(t, p.id);
+            v += q * costRate(p);
+        }
+        return v;
+    }
+
     private LinearLayout profitLossPage() {
         String[] r = rpRange();
         Fin f = fin(r[0], r[1]);
+        double creditSale = 0, cashSale = 0, otherInc = 0, creditBuy = 0, cashBuy = 0, labour = 0;
+        Map<String, Double> exp = new java.util.LinkedHashMap<>();
+        for (Model.Txn t : a.db.txns) {
+            if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
+            switch (t.type) {
+                case "gave": creditSale += t.amount; break;
+                case "income": if (!t.items.isEmpty() || !t.prodId.isEmpty()) cashSale += t.amount; else otherInc += t.amount; break;
+                case "took": creditBuy += t.amount; break;
+                case "jobin": labour += t.amount; break;
+                case "expense":
+                    if (!t.items.isEmpty() || !t.prodId.isEmpty() || "માલ ખરીદી".equals(t.cat)) cashBuy += t.amount;
+                    else { String k = t.cat.isEmpty() ? "અન્ય" : t.cat; Double o = exp.get(k); exp.put(k, (o == null ? 0 : o) + t.amount); }
+                    break;
+                default:
+            }
+        }
+        String endNext = Fmt.addDays(r[1], 1);
+        double openStock = stockValueBefore(r[0]), closeStock = stockValueBefore(endNext);
+        double sales = creditSale + cashSale, purch = creditBuy + cashBuy;
+        double gross = sales - purch + closeStock - openStock;
+        double expTot = labour + f.badDebt;
+        for (double v : exp.values()) expTot += v;
+        double net = gross + otherInc + f.discount - expTot;
         List<RRow> rows = new ArrayList<>();
-        rows.add(rh("આવક"));
-        rows.add(rl("ઉધાર વેચાણ", f.gave, Ui.GREEN));
-        rows.add(rl("સીધી આવક", f.income, Ui.GREEN));
-        if (f.discount > 0) rows.add(rl("માફ મળેલી રકમ (લેણદાર)", f.discount, Ui.GREEN));
-        rows.add(rt("કુલ આવક", f.revenue(), Ui.GREEN));
+        rows.add(rh("વેચાણ"));
+        rows.add(rl("ઉધાર વેચાણ", creditSale, Ui.GREEN));
+        rows.add(rl("રોકડ વેચાણ", cashSale, Ui.GREEN));
+        rows.add(rt("કુલ વેચાણ", sales, Ui.GREEN));
+        rows.add(rh("ખરીદી"));
+        rows.add(rl("ઉધાર ખરીદી", creditBuy, Ui.RED));
+        rows.add(rl("રોકડ ખરીદી", cashBuy, Ui.RED));
+        rows.add(rt("કુલ ખરીદી", purch, Ui.RED));
+        rows.add(rh("સ્ટોક"));
+        rows.add(rl("શરૂઆતનો સ્ટોક", openStock, Ui.TEXT));
+        rows.add(rl("છેલ્લો સ્ટોક (વેચાયો નથી)", closeStock, Ui.TEXT));
+        rows.add(rt(gross >= 0 ? "કાચો નફો (વેચાણ − ખરીદી ± સ્ટોક)" : "કાચું નુકસાન (વેચાણ − ખરીદી ± સ્ટોક)", Math.abs(gross), gross >= 0 ? Ui.GREEN : Ui.RED));
+        if (otherInc > 0 || f.discount > 0) {
+            rows.add(rh("બીજી આવક"));
+            if (otherInc > 0) rows.add(rl("સીધી આવક", otherInc, Ui.GREEN));
+            if (f.discount > 0) rows.add(rl("માફ મળેલી રકમ (લેણદાર)", f.discount, Ui.GREEN));
+        }
         rows.add(rh("ખર્ચ"));
-        rows.add(rl("ઉધાર ખરીદી", f.took, Ui.RED));
-        for (Map.Entry<String, Double> e : f.cats.entrySet()) rows.add(rl(e.getKey(), e.getValue(), Ui.RED));
+        for (Map.Entry<String, Double> e : exp.entrySet()) rows.add(rl(e.getKey(), e.getValue(), Ui.RED));
+        if (labour > 0) rows.add(rl("જોબ કામ મજૂરી", labour, Ui.RED));
         if (f.badDebt > 0) rows.add(rl("ડૂબેલી રકમ (માંડવાળ)", f.badDebt, Ui.RED));
-        rows.add(rt("કુલ ખર્ચ", f.costs(), Ui.RED));
+        rows.add(rt("કુલ ખર્ચ", expTot, Ui.RED));
         rows.add(rh("પરિણામ"));
-        double p = f.profit();
-        rows.add(rt(p >= 0 ? "ચોખ્ખો નફો" : "ચોખ્ખું નુકસાન", Math.abs(p), p >= 0 ? Ui.GREEN : Ui.RED));
-        if (f.revenue() > 0) rows.add(rn("નફાનો દર: " + String.format(java.util.Locale.US, "%.1f", p / f.revenue() * 100) + "% (કુલ આવકના)"));
+        rows.add(rt(net >= 0 ? "ચોખ્ખો નફો" : "ચોખ્ખું નુકસાન", Math.abs(net), net >= 0 ? Ui.GREEN : Ui.RED));
+        rows.add(rn("સ્ટોકની કિંમત: માલનો રેટ, ન હોય તો ખરીદીનો સરેરાશ ભાવ."));
         rows.add(rn("ઉધાર વેચાણ/ખરીદી લખતી વખતે જ ગણાય છે, પૈસા આવે ત્યારે નહીં."));
         return reportPage("નફો-નુકસાન", rpLabel(), true, rows);
     }

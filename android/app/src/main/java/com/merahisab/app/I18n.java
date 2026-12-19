@@ -263,6 +263,16 @@ public final class I18n {
         put("કુલ સ્ટોક", "कुल स्टॉक", "Total stock");
         put("આ સમયમાં આવ્યું", "इस समय में आया", "In this period: in");
         put("ગયું", "गया", "out");
+        put("કુલ વેચાણ", "कुल बिक्री", "Total sales");
+        put("કુલ ખરીદી", "कुल खरीदी", "Total purchases");
+        put("સ્ટોક", "स्टॉक", "Stock");
+        put("શરૂઆતનો સ્ટોક", "शुरुआती स्टॉक", "Opening stock");
+        put("છેલ્લો સ્ટોક (વેચાયો નથી)", "आख़िरी स्टॉक (बिका नहीं)", "Closing stock (unsold)");
+        put("કાચો નફો (વેચાણ − ખરીદી ± સ્ટોક)", "कच्चा मुनाफ़ा (बिक्री − खरीदी ± स्टॉक)", "Gross profit (sales − purchases ± stock)");
+        put("કાચું નુકસાન (વેચાણ − ખરીદી ± સ્ટોક)", "कच्चा नुकसान (बिक्री − खरीदी ± स्टॉक)", "Gross loss (sales − purchases ± stock)");
+        put("બીજી આવક", "दूसरी आमदनी", "Other income");
+        put("જોબ કામ મજૂરી", "जॉब वर्क मजदूरी", "Job work labour");
+        put("સ્ટોકની કિંમત: માલનો રેટ, ન હોય તો ખરીદીનો સરેરાશ ભાવ.", "स्टॉक की कीमत: माल का रेट, न हो तो खरीदी का औसत भाव।", "Stock value: item rate, else average purchase price.");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
