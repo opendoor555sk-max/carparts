@@ -267,7 +267,25 @@ final class Sheets {
     }
 
     // ---------- entry form ----------
+    /** Every name in Item groups also becomes a product, so it can be picked in sale / purchase. */
+    void ensureGroupProducts() {
+        boolean added = false;
+        for (String g : listOf(a.db.settings.groups)) {
+            String n = g.trim();
+            if (n.isEmpty()) continue;
+            boolean has = false;
+            for (Model.Product p : a.db.products) if (p.name.trim().equalsIgnoreCase(n)) { has = true; break; }
+            if (has) continue;
+            Model.Product p = new Model.Product();
+            p.id = a.uid(); p.name = n; p.group = n; p.unit = unitList().get(0);
+            a.db.products.add(p);
+            added = true;
+        }
+        if (added) a.save();
+    }
+
     void openEntry(Form f) {
+        ensureGroupProducts();
         if (f.gst == -2) f.gst = (a.db.settings.gstOn && f.id == null && (f.type.equals("gave") || f.type.equals("income"))) ? a.db.settings.gstRate : -1;
         form = f;
         renderForm();
@@ -1657,6 +1675,7 @@ final class Sheets {
     }
 
     private void jobForm(final boolean out) {
+        ensureGroupProducts();
         Ui.Sheet s = open(out ? "કારીગરને મોકલો" : "કારીગર પાસેથી આવ્યું");
         s.add(Ui.label(c, "કારીગરનું નામ (જેમ કે મોહસિન અલી, અમદાવાદ)"));
         final EditText nm = Ui.fld(c, "નામ", jbName, Ui.IN_PLAIN);
@@ -1727,6 +1746,7 @@ final class Sheets {
     }
 
     void prodSheet() {
+        ensureGroupProducts();
         Ui.Sheet s = open("પ્રોડક્ટ / માલ");
         if (a.db.products.isEmpty()) {
             TextView e = Ui.t(c, "હજી કોઈ પ્રોડક્ટ નથી.", 14, Ui.MUTED, false);
