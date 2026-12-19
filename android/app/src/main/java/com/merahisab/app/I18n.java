@@ -255,6 +255,14 @@ public final class I18n {
         put("સ્ક્રેપ ખરીદી", "स्क्रैप खरीदी", "Scrap purchase");
         put("જોબ મોકલ્યું", "जॉब भेजा", "Job sent");
         put("જોબ આવ્યું", "जॉब आया", "Job received");
+        put("ઘેરા / સ્ક્રેપ (એક્સચેન્જમાં આવેલો માલ)", "घेरा / स्क्रैप (एक्सचेंज में आया माल)", "GHERA / Scrap (from exchange)");
+        put("માલ (નવો / તૈયાર)", "माल (नया / तैयार)", "Items (new / ready)");
+        put("ઘેરા / સ્ક્રેપ કુલ", "घेरा / स्क्रैप कुल", "GHERA / Scrap total");
+        put("માલ કુલ", "माल कुल", "Items total");
+        put("બધો માલ", "सारा माल", "All items");
+        put("કુલ સ્ટોક", "कुल स्टॉक", "Total stock");
+        put("આ સમયમાં આવ્યું", "इस समय में आया", "In this period: in");
+        put("ગયું", "गया", "out");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");

@@ -1355,25 +1355,34 @@ final class Screens {
     private LinearLayout stockSummaryPage() {
         String[] r = rpRange();
         List<RRow> rows = new ArrayList<>();
-        double total = 0;
-        rows.add(rh("માલ (હાલનો સ્ટોક × રેટ)"));
-        if (a.db.shown().isEmpty()) {
-            rows.add(rn("હજી કોઈ પ્રોડક્ટ નથી. માસ્ટર → પ્રોડક્ટ / માલ માં ઉમેરો."));
-        }
-        for (Model.Product p : a.db.shown()) {
-            double q = a.db.stockOf(p.id), in = 0, out = 0;
-            for (Model.Txn t : a.db.txns) {
-                if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
-                double mv = Model.qtyOf(t, p.id);
-                if (mv > 0) in += mv; else out -= mv;
+        double gQty = 0, gVal = 0;
+        if (a.db.shown().isEmpty()) rows.add(rn("હજી કોઈ પ્રોડક્ટ નથી. માસ્ટર → પ્રોડક્ટ / માલ માં ઉમેરો."));
+        for (int sec = 0; sec < 2; sec++) {
+            boolean gh = sec == 1;
+            double sQty = 0, sVal = 0;
+            boolean any = false;
+            for (Model.Product p : a.db.shown()) {
+                boolean isGh = "GHERA".equals(p.group) || p.name.trim().toUpperCase().endsWith("GHERA") || p.name.trim().equalsIgnoreCase("SCRAP");
+                if (isGh != gh) continue;
+                double q = a.db.stockOf(p.id);
+                if (Math.abs(q) < 0.0001) continue;
+                if (!any) { rows.add(rh(gh ? "ઘેરા / સ્ક્રેપ (એક્સચેન્જમાં આવેલો માલ)" : "માલ (નવો / તૈયાર)")); any = true; }
+                double in = 0, out = 0;
+                for (Model.Txn t : a.db.txns) {
+                    if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
+                    double mv = Model.qtyOf(t, p.id);
+                    if (mv > 0) in += mv; else out -= mv;
+                }
+                double rate = costRate(p), val = q * rate;
+                sQty += q; sVal += val;
+                rows.add(rl(p.name + " · " + Fmt.plain(q) + " " + p.unit + " × " + Fmt.money(rate), val, q < 0 ? Ui.RED : Ui.TEXT));
+                rows.add(rn("   આ સમયમાં આવ્યું " + Fmt.plain(in) + " · ગયું " + Fmt.plain(out) + (p.godown.isEmpty() ? "" : " · " + p.godown)));
             }
-            double val = q * costRate(p);
-            total += val;
-            rows.add(rl(p.name + " · " + Fmt.plain(q) + " " + p.unit, val, q < 0 ? Ui.RED : Ui.TEXT));
-            rows.add(rn("   આ સમયમાં આવ્યું " + Fmt.plain(in) + " · ગયું " + Fmt.plain(out) + (p.godown.isEmpty() ? "" : " · " + p.godown)));
+            if (any) rows.add(rt((gh ? "ઘેરા / સ્ક્રેપ કુલ" : "માલ કુલ") + " · " + Fmt.plain(sQty) + " નંગ", sVal, Ui.TEXT));
+            gQty += sQty; gVal += sVal;
         }
-        rows.add(rt("કુલ સ્ટોક કિંમત", total, Ui.TEXT));
-        if (!a.db.settings.productMode) rows.add(rn("સ્ટોક ગણવા માટે સેટિંગ્સમાં “પ્રોડક્ટ પ્રમાણે એન્ટ્રી” ચાલુ કરો અને એન્ટ્રીમાં પ્રોડક્ટ પસંદ કરો."));
+        rows.add(rh("બધો માલ"));
+        rows.add(rt("કુલ સ્ટોક · " + Fmt.plain(gQty) + " નંગ", gVal, Ui.TEXT));
         return reportPage("સ્ટોક સારાંશ", rpLabel(), true, rows);
     }
 
