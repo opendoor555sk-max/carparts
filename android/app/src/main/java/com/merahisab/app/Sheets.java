@@ -68,6 +68,18 @@ final class Sheets {
 
     private String pkQ = "";
 
+    /** The "GHERA" (exchange / old) twin of an item; made once, then reused. */
+    private Model.Product gheraOf(Model.Product p) {
+        if (p.name.trim().toUpperCase().endsWith("GHERA")) return p;
+        String gn = p.name.trim() + " GHERA";
+        for (Model.Product q : a.db.products) if (q.name.trim().equalsIgnoreCase(gn)) return q;
+        Model.Product g = new Model.Product();
+        g.id = a.uid(); g.name = gn; g.unit = p.unit; g.group = "GHERA"; g.godown = p.godown;
+        a.db.products.add(g);
+        a.save();
+        return g;
+    }
+
     /** Scrolling item list with search; tap an item to add it to the bill (or as exchange item). */
     void itemPicker(final boolean exch) {
         final Ui.Sheet s = open(exch ? "એક્સચેન્જનો માલ પસંદ કરો" : "માલ પસંદ કરો");
@@ -90,7 +102,7 @@ final class Sheets {
                 row.addView(Ui.t(c, "સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + " " + p.unit + " · " + Fmt.money(p.rate) + (p.godown.isEmpty() ? "" : " · " + p.godown), 12, Ui.MUTED, false));
                 Ui.tap(row, new Runnable() { @Override public void run() {
                     String rate = p.rate == 0 ? "" : Fmt.plain(p.rate).replace(",", "");
-                    if (exch) { form.xProdId = p.id; if (form.xQty.trim().isEmpty()) form.xQty = "1"; if (form.xRate.trim().isEmpty()) form.xRate = rate; }
+                    if (exch) { Model.Product gp = gheraOf(p); form.xProdId = gp.id; if (form.xQty.trim().isEmpty()) form.xQty = "1"; if (form.xRate.trim().isEmpty()) form.xRate = gp.rate == 0 ? "" : Fmt.plain(gp.rate).replace(",", ""); }
                     else { form.lines.add(new String[]{p.id, "1", rate}); applyLines(); }
                     pkQ = "";
                     renderForm();
@@ -788,7 +800,6 @@ final class Sheets {
         double xq = xp == null ? 0 : parseD(f.xQty), xv = xq * parseD(f.xRate);
         if (xp != null && xq > 0) {
             if (xv > amt) { a.toast("એક્સચેન્જની રકમ બિલ કરતાં વધારે છે"); return; }
-            amt -= xv;
             noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "એક્સચેન્જ: " + xp.name + " × " + Fmt.plain(xq) + " = " + Fmt.money(xv) + " ઓછા";
         }
         if (!Fmt.validIso(f.date)) { a.toast("તારીખ પસંદ કરો"); return; }
@@ -841,15 +852,17 @@ final class Sheets {
             xr.id = a.uid();
             xr.ts = rec.ts + 2; xr.upd = xr.ts; xr.by = rec.by;
             xr.date = f.date;
-            xr.type = "xin";
+            xr.type = f.type.equals("gave") ? "xbuyc" : "xbuy";
+            xr.mode = f.type.equals("gave") ? "" : f.mode;
             xr.partyId = pid;
             xr.prodId = xp.id;
             xr.qty = xq;
             xr.amount = xv;
-            xr.note = "એક્સચેન્જ · " + xp.name + " × " + Fmt.plain(xq);
+            xr.note = "ઘેરા ખરીદી (એક્સચેન્જ) · " + xp.name + " × " + Fmt.plain(xq) + " · " + Fmt.money(xv);
             a.db.txns.add(xr);
         }
-        double paidNow = (paidOn && f.id == null) ? Math.min(parseD(f.paid), amt) : 0;
+        double netAmt = (xp != null && xq > 0) ? amt - xv : amt;
+        double paidNow = (paidOn && f.id == null) ? Math.min(parseD(f.paid), netAmt) : 0;
         if (paidNow > 0 && pid != null) {
             Model.Txn pr = new Model.Txn();
             pr.id = a.uid();
@@ -866,7 +879,7 @@ final class Sheets {
         a.save();
         close();
         a.render();
-        a.toast("નોંધ થઈ ગઈ" + (T.party && a.db.party(pid) != null ? " · " + a.db.party(pid).name : "") + (paidNow > 0 && paidNow < amt ? " · બાકી " + Fmt.money(amt - paidNow) : ""));
+        a.toast("નોંધ થઈ ગઈ" + (T.party && a.db.party(pid) != null ? " · " + a.db.party(pid).name : "") + (paidNow > 0 && paidNow < netAmt ? " · બાકી " + Fmt.money(netAmt - paidNow) : ""));
         if (f.pendingId != null && !a.db.review.isEmpty()) openReview(a.db.review.get(0));
     }
 

@@ -31,6 +31,8 @@ public final class Model {
         TYPES.put("income", new TypeInfo("income", "આવક", false, +1, 0, "customer"));
         TYPES.put("expense", new TypeInfo("expense", "ખર્ચ", false, -1, 0, "creditor"));
         TYPES.put("xin", new TypeInfo("xin", "એક્સચેન્જમાં આવ્યું", false, 0, 0, "customer"));
+        TYPES.put("xbuy", new TypeInfo("xbuy", "ઘેરા ખરીદી (એક્સચેન્જ)", false, -1, 0, "customer"));
+        TYPES.put("xbuyc", new TypeInfo("xbuyc", "ઘેરા ખરીદી (એક્સચેન્જ)", true, 0, -1, "customer"));
         TYPES.put("jobout", new TypeInfo("jobout", "જોબ કામ મોકલ્યું", false, 0, 0, "creditor"));
         TYPES.put("jobin", new TypeInfo("jobin", "જોબ કામ આવ્યું", true, 0, -1, "creditor"));
     }
@@ -54,7 +56,7 @@ public final class Model {
         for (String[] it : items(t)) if (it[0].equals(prodId)) { try { q += Double.parseDouble(it[1]); } catch (Exception e) { } }
         if (q == 0) return 0;
         String y = t.type;
-        if (y.equals("took") || y.equals("expense") || y.equals("xin") || y.equals("jobin")) return q;
+        if (y.equals("took") || y.equals("expense") || y.equals("xin") || y.equals("xbuy") || y.equals("xbuyc") || y.equals("jobin")) return q;
         if (y.equals("gave") || y.equals("income") || y.equals("jobout")) return -q;
         return 0;
     }
@@ -187,7 +189,7 @@ public final class Model {
                 boolean wo = "writeoff".equals(t.mode);
                 switch (t.type) {
                     case "gave": o.gave += t.amount; break;
-                    case "took": case "jobin": o.took += t.amount; break;
+                    case "took": case "jobin": case "xbuy": case "xbuyc": o.took += t.amount; break;
                     case "got": o.got += t.amount; if (!wo) o.inc += t.amount; break;
                     case "income": o.inc += t.amount; break;
                     case "paid": o.paid += t.amount; if (!wo) o.exp += t.amount; break;
@@ -205,7 +207,7 @@ public final class Model {
                 boolean wo = "writeoff".equals(t.mode);
                 switch (t.type) {
                     case "gave": o.gave += t.amount; break;
-                    case "took": case "jobin": o.took += t.amount; break;
+                    case "took": case "jobin": case "xbuy": case "xbuyc": o.took += t.amount; break;
                     case "got": o.got += t.amount; if (!wo) o.inc += t.amount; break;
                     case "income": o.inc += t.amount; break;
                     case "paid": o.paid += t.amount; if (!wo) o.exp += t.amount; break;

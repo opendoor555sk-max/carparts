@@ -213,6 +213,7 @@ public final class I18n {
         put("રોકડ વેચાણ", "नकद बिक्री", "Cash sale");
         put("માલ ખરીદી", "माल खरीदी", "Goods purchase");
         put("વેચાણ", "बिक्री", "Sale");
+        put("ઘેરા ખરીદી (એક્સચેન્જ)", "घेरा खरीदी (एक्सचेंज)", "GHERA purchase (exchange)");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
