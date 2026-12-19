@@ -775,8 +775,11 @@ final class Screens {
             case "got": glyph = "📥"; tag = "જમા"; good = true; break;
             case "took": glyph = "🛒"; tag = "ખરીદી"; good = false; break;
             case "paid": glyph = "💸"; tag = "ચૂકવણી"; good = false; break;
-            case "income": glyph = "↗"; tag = "આવક"; good = true; break;
-            default: glyph = "🧾"; tag = "ખર્ચ"; good = false;
+            case "income": glyph = "↗"; tag = t.items.isEmpty() ? "આવક" : "વેચાણ"; good = true; break;
+            case "xin": case "xbuy": case "xbuyc": glyph = "♻"; tag = "સ્ક્રેપ ખરીદી"; good = true; break;
+            case "jobout": glyph = "📤"; tag = "જોબ મોકલ્યું"; good = true; break;
+            case "jobin": glyph = "📥"; tag = "જોબ આવ્યું"; good = false; break;
+            default: glyph = t.items.isEmpty() ? "🧾" : "🛒"; tag = t.items.isEmpty() ? "ખર્ચ" : "ખરીદી"; good = false;
         }
         String sub;
         if (p != null) sub = (T.kind.equals("creditor") ? "લેણદાર: " : "ગ્રાહક: ") + p.name;

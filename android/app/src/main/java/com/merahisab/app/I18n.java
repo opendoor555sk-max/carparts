@@ -252,6 +252,9 @@ public final class I18n {
         put("નામ બદલો", "नाम बदलें", "Rename");
         put("નવું નામ", "नया नाम", "New name");
         put("ખર્ચ કેન્દ્ર", "खर्च केंद्र", "Cost centre");
+        put("સ્ક્રેપ ખરીદી", "स्क्रैप खरीदी", "Scrap purchase");
+        put("જોબ મોકલ્યું", "जॉब भेजा", "Job sent");
+        put("જોબ આવ્યું", "जॉब आया", "Job received");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
