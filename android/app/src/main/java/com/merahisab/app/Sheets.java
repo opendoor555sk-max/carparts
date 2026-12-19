@@ -579,7 +579,7 @@ final class Sheets {
             hs.addView(cl);
             s.add(hs);
         }
-        boolean prodOn = !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense"));
+        boolean prodOn = !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
         if (prodOn) {
             s.add(Ui.label(c, "માલ (એકથી વધુ ઉમેરી શકો)"));
             for (int i = 0; i < f.lines.size(); i++) {
@@ -613,7 +613,7 @@ final class Sheets {
             }
             s.add(Ui.btn(c, f.lines.isEmpty() ? "＋ માલ પસંદ કરો" : "＋ બીજો માલ ઉમેરો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(false); } }));
         }
-        if (!a.db.products.isEmpty() && f.id == null && (f.type.equals("gave") || f.type.equals("income"))) {
+        if (!a.db.products.isEmpty() && f.id == null && (f.type.equals("gave") || (f.type.equals("income") && f.sale))) {
             s.add(Ui.label(c, "એક્સચેન્જમાં લીધું (જૂનો માલ / સ્ક્રેપ)"));
             Model.Product xp0 = a.db.product(f.xProdId);
             s.add(Ui.btn(c, xp0 == null ? "＋ એક્સચેન્જનો માલ પસંદ કરો" : "🔁 " + xp0.name + " · બદલો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(true); } }));
