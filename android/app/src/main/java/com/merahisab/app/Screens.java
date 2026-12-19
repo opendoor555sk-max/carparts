@@ -307,6 +307,11 @@ final class Screens {
             sv.addView(bigBtn("🛠", "+ સેવા નોંધ", "કામની એન્ટ્રી કરો", "#F59E0B", "#B45309", new Runnable() { @Override public void run() { Sheets.Form f = new Sheets.Form(); f.type = "gave"; a.sheets.openEntry(f); } }), Ui.weight(1));
             root.addView(sv);
         }
+        LinearLayout acts0 = Ui.h(c);
+        Ui.pad(acts0, 10, 12, 10, 0);
+        acts0.addView(bigBtn("🧾", "+ વેચાણ", "રોકડ કે ઉધાર", "#F59E0B", "#B45309", new Runnable() { @Override public void run() { a.sheets.askIncome(); } }), btnLp(true));
+        acts0.addView(bigBtn("📦", "+ ખરીદી", "રોકડ કે ઉધાર", "#8B5CF6", "#6D28D9", new Runnable() { @Override public void run() { a.sheets.askExpense(); } }), btnLp(false));
+        root.addView(acts0);
         LinearLayout acts1 = Ui.h(c), acts2 = Ui.h(c);
         Ui.pad(acts1, 10, 12, 10, 0); Ui.pad(acts2, 10, 8, 10, 0);
         acts1.addView(bigBtn("↗", "+ આવક / વેચાણ", "વેચાણ કે આવક નોંધો", "#22C55E", "#15803D", new Runnable() { @Override public void run() { a.sheets.askIncome(); } }), btnLp(true));

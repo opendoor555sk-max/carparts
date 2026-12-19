@@ -168,6 +168,9 @@ public final class I18n {
         put("ડેટા ફક્ત આ ફોનમાં સેવ થાય છે. ફોન બદલતા પહેલાં બેકઅપ લઈ લો.", "डेटा सिर्फ़ इसी फ़ोन में सेव होता है। फ़ोन बदलने से पहले बैकअप ले लें।", "Data is saved only on this phone. Take a backup before changing phones.");
         put(" · વર્ઝન ", " · वर्ज़न ", " · Version ");
         put("ના, પાછા", "नहीं, वापस", "No, go back");
+        put("+ વેચાણ", "+ बिक्री", "+ Sale");
+        put("+ ખરીદી", "+ खरीदी", "+ Purchase");
+        put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
         put("વેચાણ કયા ગ્રાહકને?", "बिक्री किस ग्राहक को?", "Sale to which customer?");
         put("ખાતાવાળા ગ્રાહકને (ઉધાર)", "खाते वाले ग्राहक को (उधार)", "Account customer (Credit)");
         put("રોકડ વેચાણ (વૉક-ઇન)", "नकद बिक्री (वॉक-इन)", "Cash sale (Walk-in)");
