@@ -1330,6 +1330,28 @@ final class Screens {
         return reportPage("રોકડ પ્રવાહ", rpLabel(), true, rows);
     }
 
+    /** Rate for stock value: item rate, else average purchase / exchange rate, else last sale rate. */
+    private double costRate(Model.Product p) {
+        if (p.rate > 0) return p.rate;
+        double q = 0, v = 0, lastSale = 0;
+        for (Model.Txn t : a.db.txns) {
+            boolean buy = t.type.equals("took") || t.type.equals("expense") || t.type.equals("xin") || t.type.equals("xbuy") || t.type.equals("xbuyc");
+            boolean sell = t.type.equals("gave") || t.type.equals("income");
+            for (String[] it : Model.items(t)) {
+                if (!it[0].equals(p.id)) continue;
+                double iq = Sheets.parseD(it[1]), ir = Sheets.parseD(it[2]);
+                if (buy && iq > 0 && ir > 0) { q += iq; v += iq * ir; }
+                if (sell && ir > 0) lastSale = ir;
+            }
+            if (p.id.equals(t.prodId) && t.qty > 0 && t.amount > 0) {
+                if (buy) { q += t.qty; v += t.amount; }
+                if (sell) lastSale = t.amount / t.qty;
+            }
+        }
+        if (q > 0) return v / q;
+        return lastSale;
+    }
+
     private LinearLayout stockSummaryPage() {
         String[] r = rpRange();
         List<RRow> rows = new ArrayList<>();
@@ -1345,7 +1367,7 @@ final class Screens {
                 double mv = Model.qtyOf(t, p.id);
                 if (mv > 0) in += mv; else out -= mv;
             }
-            double val = q * p.rate;
+            double val = q * costRate(p);
             total += val;
             rows.add(rl(p.name + " · " + Fmt.plain(q) + " " + p.unit, val, q < 0 ? Ui.RED : Ui.TEXT));
             rows.add(rn("   આ સમયમાં આવ્યું " + Fmt.plain(in) + " · ગયું " + Fmt.plain(out) + (p.godown.isEmpty() ? "" : " · " + p.godown)));
