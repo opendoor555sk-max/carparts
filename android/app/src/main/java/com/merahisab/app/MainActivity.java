@@ -372,6 +372,10 @@ public class MainActivity extends Activity {
         render();
         loginView = null;
         if (needLogin()) showLogin(); else if (!db.settings.setupDone) showSetup(0);
+        else if (!isStaff() && !getSharedPreferences("mh_once", 0).getBoolean("bizAsked", false)) {
+            getSharedPreferences("mh_once", 0).edit().putBoolean("bizAsked", true).apply();
+            sheets.bizSheet();
+        }
         if (!db.settings.pinHash.isEmpty() && !unlocked) showPin("unlock", null);
     }
 
