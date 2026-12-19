@@ -2031,11 +2031,11 @@ final class Screens {
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.shown().size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
-        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
-        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.manageList("groups"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.manageList("units"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🔁", "ગોડાઉન / ઉત્પાદન", "માલ મોકલો · માલ બનાવો", new Runnable() { @Override public void run() { sh.stockOpsSheet(); } }));
-        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.listSheet("godowns"); } }));
-        tiles.add(masterTile("🎯", "ખર્ચ કેન્દ્ર", Sheets.listOf(a.db.settings.centres).size() + " કેન્દ્ર", new Runnable() { @Override public void run() { sh.listSheet("centres"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.manageList("godowns"); } }));
+        tiles.add(masterTile("🎯", "ખર્ચ કેન્દ્ર", Sheets.listOf(a.db.settings.centres).size() + " કેન્દ્ર", new Runnable() { @Override public void run() { sh.manageList("centres"); } }));
         tiles.add(masterTile("🧾", "ખર્ચ વર્ગ", "વર્ગ મુજબ ખર્ચ", new Runnable() { @Override public void run() { sh.expCatSheet(); } }));
         if (!a.isStaff()) {
             tiles.add(masterTile("📋", "બજેટ", "મહિનાના ખર્ચની હદ", new Runnable() { @Override public void run() { sh.budgetSheet(); } }));

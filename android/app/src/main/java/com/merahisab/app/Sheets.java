@@ -1815,7 +1815,15 @@ final class Sheets {
         for (Model.Txn t : a.db.txns) {
             if (kind.equals("ecats") && t.cat.equals(from)) t.cat = to;
             if (kind.equals("centres") && t.centre.equals(from)) t.centre = to;
+            if (kind.equals("godowns") && t.godown.equals(from)) t.godown = to;
+            if (kind.equals("godowns") && t.to.equals(from)) t.to = to;
         }
+    }
+
+    /** Masters: manage a list (search, add, rename, delete). */
+    void manageList(String kind) {
+        String title = kind.equals("units") ? "એકમ (Units)" : kind.equals("groups") ? "માલ વર્ગ" : kind.equals("godowns") ? "ગોડાઉન" : "ખર્ચ કેન્દ્ર";
+        listPicker(title, kind, "", false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { } }, new Runnable() { @Override public void run() { close(); a.render(); } });
     }
 
     private String lpQ = "";
