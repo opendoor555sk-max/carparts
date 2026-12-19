@@ -35,6 +35,7 @@ public final class Model {
         TYPES.put("xbuyc", new TypeInfo("xbuyc", "ઘેરા ખરીદી (એક્સચેન્જ)", true, 0, -1, "customer"));
         TYPES.put("jobout", new TypeInfo("jobout", "જોબ કામ મોકલ્યું", false, 0, 0, "creditor"));
         TYPES.put("jobin", new TypeInfo("jobin", "જોબ કામ આવ્યું", true, 0, -1, "creditor"));
+        TYPES.put("hgive", new TypeInfo("hgive", "હાથ પર પૈસા આપ્યા", false, -1, 0, "creditor"));
         TYPES.put("zpay", new TypeInfo("zpay", "ઝકાત ચૂકવી", false, -1, 0, "creditor"));
         TYPES.put("cpay", new TypeInfo("cpay", "અલ્લાહ વાસ્તે આપ્યા", false, -1, 0, "creditor"));
         TYPES.put("draw", new TypeInfo("draw", "ભાગીદાર ઉપાડ", false, -1, 0, "creditor"));
@@ -42,6 +43,9 @@ public final class Model {
         TYPES.put("make", new TypeInfo("make", "માલ બનાવ્યો (ઉત્પાદન)", false, 0, 0, "creditor"));
     }
     public static TypeInfo type(String k) { return TYPES.get(k); }
+
+    /** Not from our own cash/bank: written off, or paid from money held by someone (hold:NAME). */
+    public static boolean offBook(String mode) { return "writeoff".equals(mode) || (mode != null && mode.startsWith("hold:")); }
 
     /** Item lines of a bill: {prodId, qty, rate}. */
     public static List<String[]> items(Txn t) { return parseItems(t.items); }
@@ -111,7 +115,7 @@ public final class Model {
         public String owner = "", shop = "", phone = "", addr = "", lang = "gu-IN", theme = "system", upiId = "", upiName = "",
                 pinHash = "", bio = "", lastBackup = "", deviceId = "", budgets = "", units = "", groups = "", godowns = "", centres = "", gstin = "", ecats = "";
         public double openCash, openBank;
-        public String pZakat = "2.5", pCharity = "1", partners = "ઉમરભાઈ;મોહસિન અલી;કૈયુમભાઈ";
+        public String pZakat = "2.5", pCharity = "1", partners = "ઉમરભાઈ;મોહસિન અલી;કૈયુમભાઈ", karigars = "", holders = "";
         public String biz = "store", bizCat = "";
         public boolean isRim() { return "store".equals(biz) && "rimplate".equals(bizCat); }
         public String bizKey() { return isRim() ? "rimplate" : "gen"; }
@@ -214,7 +218,7 @@ public final class Model {
             c.bank = settings.openBank;
             for (Txn t : txns) {
                 double e = TYPES.get(t.type).cash * t.amount;
-                if (e == 0 || "writeoff".equals(t.mode)) continue;
+                if (e == 0 || offBook(t.mode)) continue;
                 if ("upi".equals(t.mode)) c.bank += e; else c.cash += e;
             }
             return c;
@@ -380,7 +384,7 @@ public final class Model {
             s.put("owner", settings.owner); s.put("shop", settings.shop); s.put("phone", settings.phone); s.put("addr", settings.addr);
             s.put("lang", settings.lang); s.put("theme", settings.theme); s.put("openCash", settings.openCash); s.put("openBank", settings.openBank);
             s.put("upiId", settings.upiId); s.put("upiName", settings.upiName); s.put("productMode", settings.productMode); s.put("biz", settings.biz); s.put("bizCat", settings.bizCat); s.put("setupDone", settings.setupDone); s.put("budgets", settings.budgets);
-            s.put("units", settings.units); s.put("groups", settings.groups); s.put("godowns", settings.godowns); s.put("centres", settings.centres); s.put("ecats", settings.ecats); s.put("pZakat", settings.pZakat); s.put("pCharity", settings.pCharity); s.put("partners", settings.partners);
+            s.put("units", settings.units); s.put("groups", settings.groups); s.put("godowns", settings.godowns); s.put("centres", settings.centres); s.put("ecats", settings.ecats); s.put("pZakat", settings.pZakat); s.put("pCharity", settings.pCharity); s.put("partners", settings.partners); s.put("karigars", settings.karigars); s.put("holders", settings.holders);
             s.put("gstin", settings.gstin); s.put("gstOn", settings.gstOn); s.put("gstRate", settings.gstRate);
             s.put("speak", settings.speak); s.put("pinHash", settings.pinHash); s.put("bio", settings.bio);
             s.put("lastBackup", settings.lastBackup); s.put("deviceId", settings.deviceId);
@@ -494,7 +498,7 @@ public final class Model {
                 s.upiId = str(m, "upiId"); s.upiName = str(m, "upiName");
                 s.productMode = Boolean.TRUE.equals(m.get("productMode"));
                 s.biz = str(m, "biz").equals("service") ? "service" : "store"; s.bizCat = str(m, "bizCat"); if (str(m, "biz").equals("rimplate")) s.bizCat = "rimplate"; s.budgets = str(m, "budgets");
-                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.ecats = str(m, "ecats"); if (m.get("pZakat") instanceof String) s.pZakat = str(m, "pZakat"); if (m.get("pCharity") instanceof String) s.pCharity = str(m, "pCharity"); if (m.get("partners") instanceof String) s.partners = str(m, "partners"); s.gstin = str(m, "gstin");
+                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.ecats = str(m, "ecats"); if (m.get("pZakat") instanceof String) s.pZakat = str(m, "pZakat"); if (m.get("pCharity") instanceof String) s.pCharity = str(m, "pCharity"); if (m.get("partners") instanceof String) s.partners = str(m, "partners"); s.karigars = str(m, "karigars"); s.holders = str(m, "holders"); s.gstin = str(m, "gstin");
                 s.gstOn = Boolean.TRUE.equals(m.get("gstOn")); s.gstRate = m.get("gstRate") instanceof Number ? ((Number) m.get("gstRate")).doubleValue() : 18; s.setupDone = Boolean.TRUE.equals(m.get("setupDone"));
                 s.speak = !Boolean.FALSE.equals(m.get("speak"));
                 s.pinHash = str(m, "pinHash"); s.bio = str(m, "bio"); s.lastBackup = str(m, "lastBackup"); s.deviceId = str(m, "deviceId");

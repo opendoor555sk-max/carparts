@@ -157,7 +157,7 @@ final class Screens {
         List<String> sub = new ArrayList<>();
         sub.add(T.label);
         if ((p != null || t.type.equals("expense")) && !t.note.isEmpty()) sub.add(t.note);
-        if ("upi".equals(t.mode)) sub.add("UPI/બેંક"); else if ("writeoff".equals(t.mode)) sub.add("માંડવાળ");
+        if ("upi".equals(t.mode)) sub.add("UPI/બેંક"); else if ("writeoff".equals(t.mode)) sub.add("માંડવાળ"); else if (t.mode.startsWith("hold:")) sub.add(t.mode.substring(5));
         String s = String.join(" · ", sub) + (showDate ? " · " + Fmt.fmtDate(t.date) : "");
         String sign = "writeoff".equals(t.mode) ? "" : (T.cash > 0 ? "+" : (T.cash < 0 ? "−" : ""));
         int col = Ui.tone(Ui.toneOf(t.type));
@@ -415,7 +415,7 @@ final class Screens {
     private double cashAsOf(String date) {
         double v = a.db.settings.openCash + a.db.settings.openBank;
         for (Model.Txn t : a.db.txns) {
-            if (t.date.compareTo(date) > 0 || "writeoff".equals(t.mode)) continue;
+            if (t.date.compareTo(date) > 0 || Model.offBook(t.mode)) continue;
             v += Model.type(t.type).cash * t.amount;
         }
         return v;
@@ -781,6 +781,7 @@ final class Screens {
             case "jobin": glyph = "📥"; tag = "જોબ આવ્યું"; good = false; break;
             case "move": glyph = "🔁"; tag = "ગોડાઉન બદલ્યું"; good = true; break;
             case "zpay": glyph = "🕌"; tag = "ઝકાત"; good = false; break;
+            case "hgive": glyph = "💼"; tag = "હાથ પર આપ્યા"; good = false; break;
             case "cpay": glyph = "🤲"; tag = "અલ્લાહ વાસ્તે"; good = false; break;
             case "draw": glyph = "👤"; tag = "ઉપાડ"; good = false; break;
             case "make": glyph = "🏭"; tag = "ઉત્પાદન"; good = true; break;
@@ -1410,7 +1411,7 @@ final class Screens {
         double open = a.db.settings.openCash + a.db.settings.openBank, in = 0, out = 0, inC = 0, inB = 0, outC = 0, outB = 0;
         Map<String, Double> inK = new LinkedHashMap<>(), outK = new LinkedHashMap<>();
         for (Model.Txn t : a.db.txns) {
-            if ("writeoff".equals(t.mode)) continue;
+            if (Model.offBook(t.mode)) continue;
             int cs = Model.type(t.type).cash;
             if (cs == 0) continue;
             boolean bank = "upi".equals(t.mode);
@@ -2088,6 +2089,8 @@ final class Screens {
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.shown().size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("💼", "હાથ પરની રોકડ", "મોહસિન ભાઈ વગેરે · આપ્યા / વાપર્યા", new Runnable() { @Override public void run() { sh.holdSheet(); } }));
+        if (a.db.settings.isRim()) tiles.add(masterTile("👷", "કારીગર", Sheets.listOf(a.db.settings.karigars).size() + " કારીગર", new Runnable() { @Override public void run() { sh.manageList("karigars"); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🤝", "ભાગીદાર / ઝકાત", "નફો, ઉપાડ, ઝકાત", new Runnable() { @Override public void run() { sh.shareSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.manageList("groups"); } }));

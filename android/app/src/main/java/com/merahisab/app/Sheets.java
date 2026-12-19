@@ -236,6 +236,76 @@ final class Sheets {
         s.show();
     }
 
+    // ---------- cash held by someone (e.g. Mohsin bhai runs Ahmedabad) ----------
+    private String hdWho = "", hdAmt = "", hdNote = "", hdMode = "cash";
+
+    void holdSheet() {
+        Ui.Sheet s = open("હાથ પરની રોકડ");
+        List<String> hl = listOf(a.db.settings.holders);
+        LinearLayout box = Ui.v(c);
+        if (hl.isEmpty()) box.addView(Ui.t(c, I18n.tr("પહેલાં નામ ઉમેરો (જેમ કે મોહસિન ભાઈ)"), 14, Ui.MUTED, false));
+        for (String h : hl) {
+            double given = 0, spent = 0;
+            java.util.LinkedHashMap<String, Double> by = new java.util.LinkedHashMap<>();
+            for (Model.Txn t : a.db.txns) {
+                if (t.type.equals("hgive") && t.cat.equals(h)) given += t.amount;
+                if (t.mode.equals("hold:" + h)) {
+                    spent += t.amount;
+                    String k = t.type.equals("expense") ? (t.items.isEmpty() ? (t.cat.isEmpty() ? "અન્ય" : t.cat) : "માલ ખરીદી") : Model.type(t.type).label;
+                    Double o = by.get(k); by.put(k, (o == null ? 0 : o) + t.amount);
+                }
+            }
+            LinearLayout row = Ui.v(c);
+            row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+            Ui.pad(row, 12, 10, 12, 10);
+            LinearLayout.LayoutParams rp = Ui.fillW();
+            rp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+            row.setLayoutParams(rp);
+            row.addView(Ui.t(c, "💼 " + h, 16, Ui.TEXT, true));
+            row.addView(Ui.t(c, I18n.tr("આપ્યા") + " " + Fmt.money(given) + " · " + I18n.tr("વાપર્યા") + " " + Fmt.money(spent), 13, Ui.MUTED, false));
+            for (java.util.Map.Entry<String, Double> e : by.entrySet()) row.addView(Ui.t(c, "   " + I18n.tr(e.getKey()) + ": " + Fmt.money(e.getValue()), 12, Ui.MUTED, false));
+            double bal = given - spent;
+            row.addView(Ui.t(c, I18n.tr("બાકી") + " " + Fmt.money(bal), 15, bal >= 0 ? Ui.GREEN : Ui.RED, true));
+            box.addView(row);
+        }
+        s.add(scrollBox(box, 360));
+        if (!hl.isEmpty()) s.add(Ui.btn(c, "＋ પૈસા આપ્યા", "primary", new Runnable() { @Override public void run() { hdWho = listOf(a.db.settings.holders).get(0); hdAmt = ""; hdNote = ""; hdMode = "cash"; holdForm(); } }));
+        if (!a.isStaff()) s.add(Ui.btn(c, "👥 નામની યાદી", "ghost", new Runnable() { @Override public void run() {
+            listPicker("હાથ પર રોકડ રાખનાર", "holders", "", false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { } }, new Runnable() { @Override public void run() { holdSheet(); } });
+        } }));
+        s.add(Ui.btn(c, "બંધ કરો", "ghost", new Runnable() { @Override public void run() { close(); } }));
+        s.show();
+    }
+
+    private void holdForm() {
+        Ui.Sheet s = open("＋ પૈસા આપ્યા");
+        final EditText amt = Ui.fld(c, "રકમ ₹", hdAmt, Ui.IN_NUM);
+        final EditText note = Ui.fld(c, "નોંધ (જરૂરી નથી)", hdNote, Ui.IN_PLAIN);
+        final Runnable keep = new Runnable() { @Override public void run() { hdAmt = amt.getText().toString(); hdNote = note.getText().toString(); } };
+        s.add(Ui.label(c, "કોને આપ્યા"));
+        for (final String h : listOf(a.db.settings.holders)) s.add(Ui.btn(c, (h.equals(hdWho) ? "✓ " : "") + h, h.equals(hdWho) ? "primary" : "ghost", new Runnable() { @Override public void run() { keep.run(); hdWho = h; holdForm(); } }));
+        s.add(Ui.label(c, "રકમ ₹"));
+        s.add(amt);
+        String[][] ms = {{"cash", "રોકડ"}, {"upi", "UPI/બેંક"}};
+        s.add(seg(ms, hdMode, new java.util.function.Consumer<String>() { @Override public void accept(String v) { keep.run(); hdMode = v; holdForm(); } }));
+        s.add(Ui.label(c, "નોંધ (જરૂરી નથી)"));
+        s.add(note);
+        s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() { @Override public void run() {
+            keep.run();
+            double v = parseD(hdAmt);
+            if (!(v > 0)) { a.toast("રકમ લખો"); return; }
+            Model.Txn t = new Model.Txn();
+            t.id = a.uid(); t.by = a.who(); t.ts = System.currentTimeMillis(); t.upd = t.ts; t.date = Fmt.today();
+            t.type = "hgive"; t.amount = v; t.mode = hdMode; t.cat = hdWho; t.note = hdWho + (hdNote.trim().isEmpty() ? "" : " · " + hdNote.trim());
+            a.db.txns.add(t);
+            a.save(); a.render();
+            a.toast("નોંધ થઈ ગઈ");
+            holdSheet();
+        } }));
+        s.add(Ui.btn(c, "રદ કરો", "ghost", new Runnable() { @Override public void run() { holdSheet(); } }));
+        s.show();
+    }
+
     // ---------- partners / zakat ----------
     private String shKind = "", shAmt = "", shWho = "", shNote = "", shMode = "cash";
 
@@ -786,6 +856,15 @@ final class Sheets {
         final Model.TypeInfo T = Model.type(f.type);
         boolean showMode = !f.type.equals("gave") && !f.type.equals("took");
         String[] modes = T.party ? new String[]{"cash", "upi", "writeoff"} : new String[]{"cash", "upi"};
+        if (f.type.equals("expense") || f.type.equals("paid")) {
+            List<String> hl = listOf(a.db.settings.holders);
+            if (!hl.isEmpty()) {
+                String[] m2 = new String[modes.length + hl.size()];
+                System.arraycopy(modes, 0, m2, 0, modes.length);
+                for (int i = 0; i < hl.size(); i++) m2[modes.length + i] = "hold:" + hl.get(i);
+                modes = m2;
+            }
+        }
         boolean okMode = false;
         for (String m : modes) if (m.equals(f.mode)) okMode = true;
         if (!okMode) f.mode = "cash";
@@ -861,7 +940,7 @@ final class Sheets {
         if (showMode) {
             s.add(Ui.label(c, "ચૂકવણી મોડ"));
             String[][] ms = new String[modes.length][2];
-            for (int i = 0; i < modes.length; i++) ms[i] = new String[]{modes[i], modes[i].equals("cash") ? "રોકડ" : (modes[i].equals("upi") ? "UPI/બેંક" : "માંડવાળ")};
+            for (int i = 0; i < modes.length; i++) ms[i] = new String[]{modes[i], modes[i].equals("cash") ? "રોકડ" : (modes[i].equals("upi") ? "UPI/બેંક" : (modes[i].startsWith("hold:") ? modes[i].substring(5) : "માંડવાળ"))};
             s.add(seg(ms, f.mode, new java.util.function.Consumer<String>() {
                 @Override public void accept(String v) { syncForm(); form.mode = v; renderForm(); }
             }));
@@ -1262,7 +1341,7 @@ final class Sheets {
         TextView am = Ui.t(c, Fmt.money(t.amount), 28, Ui.tone(Ui.toneOf(t.type)), true);
         am.setGravity(Gravity.CENTER);
         card.addView(am);
-        String modeL = "cash".equals(t.mode) ? "રોકડ" : ("upi".equals(t.mode) ? "UPI/બેંક" : ("writeoff".equals(t.mode) ? "માંડવાળ" : ""));
+        String modeL = "cash".equals(t.mode) ? "રોકડ" : ("upi".equals(t.mode) ? "UPI/બેંક" : ("writeoff".equals(t.mode) ? "માંડવાળ" : (t.mode.startsWith("hold:") ? t.mode.substring(5) + " દ્વારા" : "")));
         TextView s1 = Ui.t(c, (p != null ? p.name + " · " : "") + Fmt.fmtDate(t.date) + (modeL.isEmpty() ? "" : " · " + modeL), 13, Ui.MUTED, false);
         s1.setGravity(Gravity.CENTER);
         card.addView(s1);
@@ -1498,7 +1577,7 @@ final class Sheets {
         double open = a.db.settings.openCash, in = 0, out = 0;
         for (Model.Txn t : a.db.txns) {
             double e = Model.type(t.type).cash * t.amount;
-            if (e == 0 || "writeoff".equals(t.mode) || "upi".equals(t.mode)) continue;
+            if (e == 0 || Model.offBook(t.mode) || "upi".equals(t.mode)) continue;
             String m = t.date.length() >= 7 ? t.date.substring(0, 7) : "";
             if (m.compareTo(ym) < 0) open += e;
             else if (m.equals(ym)) { if (e > 0) in += e; else out -= e; }
@@ -1892,6 +1971,8 @@ final class Sheets {
         Model.Settings st = a.db.settings;
         if (kind.equals("units")) return unitList();
         if (kind.equals("ecats")) return expCats();
+        if (kind.equals("karigars")) return listOf(st.karigars);
+        if (kind.equals("holders")) return listOf(st.holders);
         return listOf(kind.equals("groups") ? st.groups : kind.equals("godowns") ? st.godowns : st.centres);
     }
 
@@ -1899,7 +1980,7 @@ final class Sheets {
         Model.Settings st = a.db.settings;
         String j = joinList(l);
         if (kind.equals("units")) st.units = j; else if (kind.equals("groups")) st.groups = j; else if (kind.equals("godowns")) st.godowns = j;
-        else if (kind.equals("ecats")) st.ecats = j; else st.centres = j;
+        else if (kind.equals("ecats")) st.ecats = j; else if (kind.equals("karigars")) st.karigars = j; else if (kind.equals("holders")) st.holders = j; else st.centres = j;
     }
 
     private void renameInKind(String kind, String from, String to) {
@@ -1911,6 +1992,8 @@ final class Sheets {
         for (Model.Txn t : a.db.txns) {
             if (kind.equals("ecats") && t.cat.equals(from)) t.cat = to;
             if (kind.equals("centres") && t.centre.equals(from)) t.centre = to;
+            if (kind.equals("holders") && t.mode.equals("hold:" + from)) t.mode = "hold:" + to;
+            if (kind.equals("holders") && t.type.equals("hgive") && t.cat.equals(from)) t.cat = to;
             if (kind.equals("godowns") && t.godown.equals(from)) t.godown = to;
             if (kind.equals("godowns") && t.to.equals(from)) t.to = to;
         }
@@ -1918,7 +2001,7 @@ final class Sheets {
 
     /** Masters: manage a list (search, add, rename, delete). */
     void manageList(String kind) {
-        String title = kind.equals("units") ? "એકમ (Units)" : kind.equals("groups") ? "માલ વર્ગ" : kind.equals("godowns") ? "ગોડાઉન" : "ખર્ચ કેન્દ્ર";
+        String title = kind.equals("units") ? "એકમ (Units)" : kind.equals("groups") ? "માલ વર્ગ" : kind.equals("godowns") ? "ગોડાઉન" : kind.equals("karigars") ? "કારીગર" : kind.equals("holders") ? "હાથ પર રોકડ રાખનાર" : "ખર્ચ કેન્દ્ર";
         listPicker(title, kind, "", false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { } }, new Runnable() { @Override public void run() { close(); a.render(); } });
     }
 
@@ -2242,41 +2325,23 @@ final class Sheets {
     private void jobForm(final boolean out) {
         ensureGroupProducts();
         Ui.Sheet s = open(out ? "કારીગરને મોકલો" : "કારીગર પાસેથી આવ્યું");
-        s.add(Ui.label(c, "કારીગરનું નામ (જેમ કે મોહસિન અલી, અમદાવાદ)"));
-        final EditText nm = Ui.fld(c, "નામ", jbName, Ui.IN_PLAIN);
-        s.add(nm);
         final EditText[] q = new EditText[1], am = new EditText[1];
         final Runnable keep = new Runnable() { @Override public void run() {
-            jbName = nm.getText().toString();
             if (q[0] != null) jbQty = q[0].getText().toString();
             if (am[0] != null) jbAmt = am[0].getText().toString();
         } };
-        android.widget.HorizontalScrollView hp = new android.widget.HorizontalScrollView(c);
-        hp.setHorizontalScrollBarEnabled(false);
-        LinearLayout pc = Ui.h(c);
-        Ui.pad(pc, 0, 6, 0, 0);
-        for (final Model.Party p : a.db.parties) {
-            if (!"creditor".equals(p.kind)) continue;
-            pc.addView(Ui.chip(c, p.name, p.name.equals(jbName), new Runnable() { @Override public void run() { keep.run(); jbName = p.name; jobForm(out); } }));
-        }
-        hp.addView(pc);
-        s.add(hp);
-        s.add(Ui.label(c, out ? "કયો માલ મોકલ્યો (સ્ક્રેપ)" : "કયો માલ તૈયાર થઈને આવ્યો"));
-        android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
-        hs.setHorizontalScrollBarEnabled(false);
-        LinearLayout pl = Ui.h(c);
-        Ui.pad(pl, 0, 6, 0, 0);
-        for (final Model.Product p : a.db.shown()) {
-            pl.addView(Ui.chip(c, p.name + " · સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + (p.godown.isEmpty() ? "" : " · " + p.godown), p.id.equals(jbProd), new Runnable() { @Override public void run() { keep.run(); jbProd = p.id; jobForm(out); } }));
-        }
-        hs.addView(pl);
-        s.add(hs);
-        s.add(Ui.label(c, "નંગ / જથ્થો"));
+        final Runnable back = new Runnable() { @Override public void run() { jobForm(out); } };
+        s.add(Ui.label(c, "કારીગર"));
+        s.add(Ui.btn(c, (jbName.isEmpty() ? "પસંદ કરો" : jbName) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("કારીગર", "karigars", jbName, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { jbName = v; } }, back); } }));
+        s.add(Ui.label(c, out ? "કયો માલ મોકલ્યો" : "કયો માલ તૈયાર થઈને આવ્યો"));
+        Model.Product jp = a.db.product(jbProd);
+        s.add(Ui.btn(c, (jp == null ? "પસંદ કરો" : jp.name + " · " + stockText(jp)) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); prodPicker("માલ પસંદ કરો", new java.util.function.Consumer<Model.Product>() { @Override public void accept(Model.Product p) { jbProd = p.id; } }, back); } }));
         if (!a.db.stockGodowns().isEmpty()) {
             if (jbGd.isEmpty()) jbGd = defaultGodown();
             s.add(Ui.label(c, out ? "કયા ગોડાઉનથી મોકલ્યું" : "કયા ગોડાઉનમાં આવ્યું"));
-            s.add(Ui.btn(c, (jbGd.isEmpty() ? "પસંદ કરો" : jbGd) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("ગોડાઉન", "godowns", jbGd, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { jbGd = v; } }, new Runnable() { @Override public void run() { jobForm(out); } }); } }));
+            s.add(Ui.btn(c, (jbGd.isEmpty() ? "પસંદ કરો" : jbGd) + "  ▾", "ghost", new Runnable() { @Override public void run() { keep.run(); listPicker("ગોડાઉન", "godowns", jbGd, false, new java.util.function.Consumer<String>() { @Override public void accept(String v) { jbGd = v; } }, back); } }));
         }
+        s.add(Ui.label(c, "નંગ / જથ્થો"));
         q[0] = Ui.fld(c, "0", jbQty, Ui.IN_NUM);
         s.add(q[0]);
         if (!out) {
