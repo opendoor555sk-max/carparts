@@ -1338,8 +1338,9 @@ final class Screens {
         for (Model.Product p : a.db.products) {
             double q = a.db.stockOf(p.id), in = 0, out = 0;
             for (Model.Txn t : a.db.txns) {
-                if (!p.id.equals(t.prodId) || t.qty <= 0 || t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
-                if (t.type.equals("took") || t.type.equals("expense") || t.type.equals("xin") || t.type.equals("jobin")) in += t.qty; else if (t.type.equals("gave") || t.type.equals("income") || t.type.equals("jobout")) out += t.qty;
+                if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
+                double mv = Model.qtyOf(t, p.id);
+                if (mv > 0) in += mv; else out -= mv;
             }
             double val = q * p.rate;
             total += val;

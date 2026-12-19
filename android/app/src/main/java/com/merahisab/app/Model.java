@@ -36,13 +36,36 @@ public final class Model {
     }
     public static TypeInfo type(String k) { return TYPES.get(k); }
 
+    /** Item lines of a bill: {prodId, qty, rate}. */
+    public static List<String[]> items(Txn t) {
+        List<String[]> out = new ArrayList<>();
+        if (t.items == null || t.items.isEmpty()) return out;
+        for (String part : t.items.split(";")) {
+            String[] f = part.split("\\|");
+            if (f.length >= 2) out.add(new String[]{f[0], f[1], f.length > 2 ? f[2] : "0"});
+        }
+        return out;
+    }
+
+    /** Signed stock movement of one product in one entry. */
+    public static double qtyOf(Txn t, String prodId) {
+        double q = 0;
+        if (prodId.equals(t.prodId) && t.qty > 0) q += t.qty;
+        for (String[] it : items(t)) if (it[0].equals(prodId)) { try { q += Double.parseDouble(it[1]); } catch (Exception e) { } }
+        if (q == 0) return 0;
+        String y = t.type;
+        if (y.equals("took") || y.equals("expense") || y.equals("xin") || y.equals("jobin")) return q;
+        if (y.equals("gave") || y.equals("income") || y.equals("jobout")) return -q;
+        return 0;
+    }
+
     public static final class Party {
         public String id = "", name = "", phone = "", kind = "";
         public long created, upd;
     }
 
     public static final class Txn {
-        public String id = "", type = "income", partyId = null, note = "", mode = "", cat = "", said = "", due = "", date = "", by = "", prodId = "", centre = "";
+        public String id = "", type = "income", partyId = null, note = "", mode = "", cat = "", said = "", due = "", date = "", by = "", prodId = "", centre = "", items = "";
         public double amount, qty, gst = -1;
         public long ts, upd;
     }
@@ -153,11 +176,7 @@ public final class Model {
         public double stockOf(String prodId) {
             Product p = product(prodId);
             double q = p == null ? 0 : p.openQty;
-            for (Txn t : txns) {
-                if (!prodId.equals(t.prodId) || t.qty <= 0) continue;
-                if (t.type.equals("took") || t.type.equals("expense") || t.type.equals("xin") || t.type.equals("jobin")) q += t.qty;
-                else if (t.type.equals("gave") || t.type.equals("income") || t.type.equals("jobout")) q -= t.qty;
-            }
+            for (Txn t : txns) q += qtyOf(t, prodId);
             return q;
         }
 
@@ -275,6 +294,7 @@ public final class Model {
                 x.put("type", t.type); x.put("partyId", t.partyId); x.put("amount", t.amount); x.put("note", t.note);
                 x.put("mode", t.mode); x.put("cat", t.cat); x.put("said", t.said); x.put("due", t.due); x.put("by", t.by);
                 if (!t.prodId.isEmpty()) { x.put("prodId", t.prodId); x.put("qty", t.qty); }
+                if (!t.items.isEmpty()) x.put("items", t.items);
                 if (!t.centre.isEmpty()) x.put("centre", t.centre);
                 if (t.gst >= 0) x.put("gst", t.gst);
                 ts.add(x);
@@ -382,7 +402,7 @@ public final class Model {
                 t.type = str(m, "type"); t.partyId = m.get("partyId") instanceof String ? (String) m.get("partyId") : null;
                 t.amount = num(m, "amount"); t.note = str(m, "note"); t.mode = str(m, "mode"); t.cat = str(m, "cat");
                 t.said = str(m, "said"); t.due = str(m, "due"); t.by = str(m, "by");
-                t.prodId = str(m, "prodId"); t.qty = num(m, "qty"); t.centre = str(m, "centre");
+                t.prodId = str(m, "prodId"); t.qty = num(m, "qty"); t.centre = str(m, "centre"); t.items = str(m, "items");
                 t.gst = m.get("gst") instanceof Number ? ((Number) m.get("gst")).doubleValue() : -1;
                 if (!TYPES.containsKey(t.type)) continue;
                 txns.add(t);

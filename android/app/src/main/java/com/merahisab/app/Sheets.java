@@ -30,6 +30,7 @@ final class Sheets {
     static final class Form {
         String id = null, type = "income", partyId = null, name = "", amount = "", note = "", date = Fmt.today(), mode = "cash",
                 cat = "અન્ય", said = "", due = "", prodId = "", qty = "", pendingId = null, svc = "", paid = "", centre = "", xProdId = "", xQty = "", xRate = "";
+        List<String[]> lines = new ArrayList<>();
         double gst = -2;
         List<String[]> parts = new ArrayList<>();
         boolean lock = false;
@@ -39,6 +40,70 @@ final class Sheets {
     private EditText fName, fAmt, fNote, fQty, fSvc, fPaid, fXQty, fXRate;
     private final List<EditText> partNames = new ArrayList<>(), partAmts = new ArrayList<>();
     private TextView tvTot;
+    private final List<EditText> lineQty = new ArrayList<>(), lineRate = new ArrayList<>();
+
+    private void readLines() {
+        if (form == null || lineQty.size() != form.lines.size()) return;
+        for (int i = 0; i < lineQty.size(); i++) {
+            String[] l = form.lines.get(i);
+            form.lines.set(i, new String[]{l[0], lineQty.get(i).getText().toString(), lineRate.get(i).getText().toString()});
+        }
+    }
+
+    /** Bill total and note from the item lines. */
+    private void applyLines() {
+        if (form == null || form.lines.isEmpty()) return;
+        double tot = 0;
+        StringBuilder nb = new StringBuilder();
+        for (String[] l : form.lines) {
+            Model.Product p = a.db.product(l[0]);
+            double q = parseD(l[1]), r = parseD(l[2]);
+            tot += q * r;
+            if (nb.length() > 0) nb.append(", ");
+            nb.append(p == null ? "?" : p.name).append(" × ").append(l[1].trim().isEmpty() ? "0" : l[1].trim());
+        }
+        form.amount = Fmt.plain(tot).replace(",", "");
+        form.note = nb.toString();
+    }
+
+    private String pkQ = "";
+
+    /** Scrolling item list with search; tap an item to add it to the bill (or as exchange item). */
+    void itemPicker(final boolean exch) {
+        final Ui.Sheet s = open(exch ? "એક્સચેન્જનો માલ પસંદ કરો" : "માલ પસંદ કરો");
+        final EditText q = Ui.fld(c, "🔍 માલ શોધો...", pkQ, Ui.IN_PLAIN);
+        s.add(q);
+        final LinearLayout list = Ui.v(c);
+        final Runnable fill = new Runnable() { @Override public void run() {
+            list.removeAllViews();
+            String k = q.getText().toString().trim().toLowerCase();
+            pkQ = q.getText().toString();
+            for (final Model.Product p : a.db.products) {
+                if (!k.isEmpty() && !p.name.toLowerCase().contains(k) && !p.group.toLowerCase().contains(k)) continue;
+                LinearLayout row = Ui.v(c);
+                row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+                Ui.pad(row, 12, 10, 12, 10);
+                LinearLayout.LayoutParams rp = Ui.fillW();
+                rp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+                row.setLayoutParams(rp);
+                row.addView(Ui.t(c, p.name, 15, Ui.TEXT, true));
+                row.addView(Ui.t(c, "સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + " " + p.unit + " · " + Fmt.money(p.rate) + (p.godown.isEmpty() ? "" : " · " + p.godown), 12, Ui.MUTED, false));
+                Ui.tap(row, new Runnable() { @Override public void run() {
+                    String rate = p.rate == 0 ? "" : Fmt.plain(p.rate).replace(",", "");
+                    if (exch) { form.xProdId = p.id; if (form.xQty.trim().isEmpty()) form.xQty = "1"; if (form.xRate.trim().isEmpty()) form.xRate = rate; }
+                    else { form.lines.add(new String[]{p.id, "1", rate}); applyLines(); }
+                    pkQ = "";
+                    renderForm();
+                } });
+                list.addView(row);
+            }
+        } };
+        fill.run();
+        Ui.onText(q, fill);
+        s.add(scrollBox(list, 380));
+        s.add(Ui.btn(c, "પાછા જાઓ", "ghost", new Runnable() { @Override public void run() { pkQ = ""; renderForm(); } }));
+        s.show();
+    }
     private boolean svcOn, paidOn;
     private LinearLayout suggBox;
     private TextView dateBtn, dueBtn;
@@ -286,6 +351,14 @@ final class Sheets {
 
     void openEntry(Form f) {
         ensureGroupProducts();
+        if (f.lines.isEmpty() && !f.prodId.isEmpty() && a.db.product(f.prodId) != null) {
+            Model.Product p0 = a.db.product(f.prodId);
+            double q0 = parseD(f.qty);
+            double amt0 = parseD(f.amount);
+            String r0 = q0 > 0 && amt0 > 0 ? Fmt.plain(amt0 / q0).replace(",", "") : (p0.rate == 0 ? "" : Fmt.plain(p0.rate).replace(",", ""));
+            f.lines.add(new String[]{f.prodId, f.qty.isEmpty() ? "1" : f.qty, r0});
+            f.prodId = ""; f.qty = "";
+        }
         if (f.gst == -2) f.gst = (a.db.settings.gstOn && f.id == null && (f.type.equals("gave") || f.type.equals("income"))) ? a.db.settings.gstRate : -1;
         form = f;
         renderForm();
@@ -301,6 +374,7 @@ final class Sheets {
         if (fPaid != null) form.paid = fPaid.getText().toString();
         if (fXQty != null) form.xQty = fXQty.getText().toString();
         if (fXRate != null) form.xRate = fXRate.getText().toString();
+        readLines();
         if (!partNames.isEmpty() && partNames.size() == form.parts.size()) {
             for (int i = 0; i < partNames.size(); i++) form.parts.set(i, new String[]{partNames.get(i).getText().toString(), partAmts.get(i).getText().toString()});
         }
@@ -410,7 +484,7 @@ final class Sheets {
         if (!okMode) f.mode = "cash";
         final Ui.Sheet s = open(f.pendingId != null ? "રિવ્યુ: અવાજની નોંધ" : (f.id != null ? "નોંધમાં ફેરફાર" : "નોંધ ઉમેરો"));
         fName = null; fNote = null; fQty = null; suggBox = null; fSvc = null; fPaid = null; fXQty = null; fXRate = null; tvTot = null;
-        partNames.clear(); partAmts.clear();
+        partNames.clear(); partAmts.clear(); lineQty.clear(); lineRate.clear();
         svcOn = a.db.settings.biz.equals("service") && f.type.equals("gave") && f.id == null;
         paidOn = (f.type.equals("gave") || f.type.equals("took")) && f.id == null;
 
@@ -498,51 +572,44 @@ final class Sheets {
         }
         boolean prodOn = !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense"));
         if (prodOn) {
-            s.add(Ui.label(c, "પ્રોડક્ટ"));
-            android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
-            hs.setHorizontalScrollBarEnabled(false);
-            LinearLayout pl = Ui.h(c);
-            Ui.pad(pl, 0, 6, 0, 0);
-            for (final Model.Product p : a.db.products) {
-                pl.addView(Ui.chip(c, p.name + " " + Fmt.money(p.rate) + "/" + p.unit + " · સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + (p.godown.isEmpty() ? "" : " · " + p.godown), p.id.equals(f.prodId), new Runnable() {
-                    @Override public void run() { syncForm(); form.prodId = p.id.equals(form.prodId) ? "" : p.id; applyProduct(); renderForm(); }
-                }));
+            s.add(Ui.label(c, "માલ (એકથી વધુ ઉમેરી શકો)"));
+            for (int i = 0; i < f.lines.size(); i++) {
+                final int idx = i;
+                final String[] ln = f.lines.get(i);
+                Model.Product lp = a.db.product(ln[0]);
+                LinearLayout box = Ui.v(c);
+                box.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+                Ui.pad(box, 10, 8, 10, 8);
+                LinearLayout.LayoutParams bp = Ui.fillW();
+                bp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+                box.setLayoutParams(bp);
+                LinearLayout top = Ui.h(c);
+                top.addView(Ui.t(c, (lp == null ? "?" : lp.name) + (lp == null ? "" : " · સ્ટોક " + Fmt.plain(a.db.stockOf(lp.id)) + (lp.godown.isEmpty() ? "" : " · " + lp.godown)), 14, Ui.TEXT, true), Ui.weight(1));
+                TextView del = Ui.t(c, "✕", 18, Ui.RED, true);
+                Ui.pad(del, 10, 0, 4, 0);
+                Ui.tap(del, new Runnable() { @Override public void run() { syncForm(); form.lines.remove(idx); applyLines(); renderForm(); } });
+                top.addView(del);
+                box.addView(top);
+                LinearLayout row = Ui.h(c);
+                EditText q = Ui.fld(c, "નંગ", ln[1], Ui.IN_NUM);
+                EditText r = Ui.fld(c, "ભાવ ₹", ln[2], Ui.IN_NUM);
+                LinearLayout.LayoutParams lq = Ui.weight(1); lq.setMargins(0, 0, Ui.dp(6), 0);
+                row.addView(q, lq);
+                row.addView(r, Ui.weight(1));
+                box.addView(row);
+                lineQty.add(q); lineRate.add(r);
+                Runnable upd = new Runnable() { @Override public void run() { if (form == null) return; readLines(); applyLines(); if (fAmt != null) fAmt.setText(form.amount); if (fNote != null) fNote.setText(form.note); } };
+                Ui.onText(q, upd); Ui.onText(r, upd);
+                s.add(box);
             }
-            hs.addView(pl);
-            s.add(hs);
-            s.add(Ui.label(c, "જથ્થો"));
-            fQty = Ui.fld(c, "0", f.qty, Ui.IN_NUM);
-            s.add(fQty);
-            Ui.onText(fQty, new Runnable() {
-                @Override public void run() {
-                    if (fQty == null || form == null) return;
-                    form.qty = fQty.getText().toString();
-                    Model.Product p = a.db.product(form.prodId);
-                    double q = parseD(form.qty);
-                    if (p != null && q > 0) {
-                        form.amount = Fmt.plain(p.rate * q).replace(",", "");
-                        form.note = p.name + " × " + form.qty + " " + p.unit;
-                        if (fAmt != null) fAmt.setText(form.amount);
-                        if (fNote != null) fNote.setText(form.note);
-                    }
-                }
-            });
+            s.add(Ui.btn(c, f.lines.isEmpty() ? "＋ માલ પસંદ કરો" : "＋ બીજો માલ ઉમેરો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(false); } }));
         }
         if (!a.db.products.isEmpty() && f.id == null && (f.type.equals("gave") || f.type.equals("income"))) {
             s.add(Ui.label(c, "એક્સચેન્જમાં લીધું (જૂનો માલ / સ્ક્રેપ)"));
-            android.widget.HorizontalScrollView hx = new android.widget.HorizontalScrollView(c);
-            hx.setHorizontalScrollBarEnabled(false);
-            LinearLayout xl = Ui.h(c);
-            Ui.pad(xl, 0, 6, 0, 0);
-            xl.addView(Ui.chip(c, "કંઈ નહીં", f.xProdId.isEmpty(), new Runnable() { @Override public void run() { syncForm(); form.xProdId = ""; renderForm(); } }));
-            for (final Model.Product p : a.db.products) {
-                xl.addView(Ui.chip(c, p.name + " · સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)), p.id.equals(f.xProdId), new Runnable() {
-                    @Override public void run() { syncForm(); form.xProdId = p.id; if (form.xRate.trim().isEmpty()) form.xRate = Fmt.plain(p.rate).replace(",", ""); renderForm(); }
-                }));
-            }
-            hx.addView(xl);
-            s.add(hx);
-            if (!f.xProdId.isEmpty()) {
+            Model.Product xp0 = a.db.product(f.xProdId);
+            s.add(Ui.btn(c, xp0 == null ? "＋ એક્સચેન્જનો માલ પસંદ કરો" : "🔁 " + xp0.name + " · બદલો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(true); } }));
+            if (xp0 != null) {
+                s.add(Ui.btn(c, "એક્સચેન્જ કાઢી નાખો", "ghost", new Runnable() { @Override public void run() { syncForm(); form.xProdId = ""; renderForm(); } }));
                 s.add(Ui.label(c, "એક્સચેન્જ: નંગ / જથ્થો"));
                 fXQty = Ui.fld(c, "0", f.xQty, Ui.IN_NUM);
                 s.add(fXQty);
@@ -736,7 +803,14 @@ final class Sheets {
         rec.mode = (f.type.equals("gave") || f.type.equals("took")) ? "" : f.mode;
         rec.cat = f.type.equals("expense") ? f.cat : "";
         rec.said = f.said;
-        Model.Product pdt = a.db.product(f.prodId);
+        StringBuilder itb = new StringBuilder();
+        for (String[] l : f.lines) {
+            if (a.db.product(l[0]) == null || !(parseD(l[1]) > 0)) continue;
+            if (itb.length() > 0) itb.append(';');
+            itb.append(l[0]).append('|').append(parseD(l[1])).append('|').append(parseD(l[2]));
+        }
+        if (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense")) rec.items = itb.toString();
+        Model.Product pdt = rec.items.isEmpty() ? a.db.product(f.prodId) : null;
         double qv = parseD(f.qty);
         if (pdt != null && qv > 0 && (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense") || f.type.equals("xin") || f.type.equals("jobout") || f.type.equals("jobin"))) { rec.prodId = pdt.id; rec.qty = qv; }
         rec.centre = (f.type.equals("expense") || f.type.equals("income")) ? f.centre : "";
@@ -852,7 +926,7 @@ final class Sheets {
                 f.id = tx.id; f.type = tx.type; f.partyId = tx.partyId; f.name = pp != null ? pp.name : "";
                 f.amount = Fmt.plain(tx.amount).replace(",", ""); f.note = tx.note; f.date = tx.date;
                 f.mode = tx.mode.isEmpty() ? "cash" : tx.mode; f.cat = tx.cat.isEmpty() ? "અન્ય" : tx.cat; f.due = tx.due; f.lock = true;
-                f.prodId = tx.prodId; f.qty = tx.qty > 0 ? Fmt.plain(tx.qty).replace(",", "") : ""; f.centre = tx.centre; f.gst = tx.gst >= 0 ? tx.gst : -1;
+                f.prodId = tx.prodId; f.qty = tx.qty > 0 ? Fmt.plain(tx.qty).replace(",", "") : ""; for (String[] it : Model.items(tx)) f.lines.add(new String[]{it[0], it[1], it[2]}); f.centre = tx.centre; f.gst = tx.gst >= 0 ? tx.gst : -1;
                 openEntry(f);
             }
         }));
