@@ -1332,10 +1332,10 @@ final class Screens {
         List<RRow> rows = new ArrayList<>();
         double total = 0;
         rows.add(rh("માલ (હાલનો સ્ટોક × રેટ)"));
-        if (a.db.products.isEmpty()) {
+        if (a.db.shown().isEmpty()) {
             rows.add(rn("હજી કોઈ પ્રોડક્ટ નથી. માસ્ટર → પ્રોડક્ટ / માલ માં ઉમેરો."));
         }
-        for (Model.Product p : a.db.products) {
+        for (Model.Product p : a.db.shown()) {
             double q = a.db.stockOf(p.id), in = 0, out = 0;
             for (Model.Txn t : a.db.txns) {
                 if (t.date.compareTo(r[0]) < 0 || t.date.compareTo(r[1]) > 0) continue;
@@ -1935,7 +1935,7 @@ final class Screens {
         tiles.add(masterTile("📒", "ખાતાવહી", "બધા ખાતા અને બાકી", new Runnable() { @Override public void run() { a.kf = "all"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
-        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.products.size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.shown().size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));

@@ -80,9 +80,9 @@ final class Sheets {
     private Model.Product gheraOf(Model.Product p) {
         if (p.name.trim().toUpperCase().endsWith("GHERA")) return p;
         String gn = p.name.trim() + " GHERA";
-        for (Model.Product q : a.db.products) if (q.name.trim().equalsIgnoreCase(gn)) return q;
+        for (Model.Product q : a.db.shown()) if (q.name.trim().equalsIgnoreCase(gn)) return q;
         Model.Product g = new Model.Product();
-        g.id = a.uid(); g.name = gn; g.unit = p.unit; g.group = "GHERA"; g.godown = p.godown;
+        g.id = a.uid(); g.name = gn; g.unit = p.unit; g.group = "GHERA"; g.godown = p.godown; g.biz = a.db.settings.bizKey();
         a.db.products.add(g);
         a.save();
         return g;
@@ -96,8 +96,8 @@ final class Sheets {
         if (exch) {
             s.add(Ui.btn(c, "♻ ફક્ત સ્ક્રેપ (જથ્થો + કિંમત)", "primary", new Runnable() { @Override public void run() {
                 Model.Product sc = null;
-                for (Model.Product q2 : a.db.products) if (q2.name.trim().equalsIgnoreCase("SCRAP")) { sc = q2; break; }
-                if (sc == null) { sc = new Model.Product(); sc.id = a.uid(); sc.name = "SCRAP"; sc.unit = "કિલો"; sc.group = "GHERA"; a.db.products.add(sc); a.save(); }
+                for (Model.Product q2 : a.db.shown()) if (q2.name.trim().equalsIgnoreCase("SCRAP")) { sc = q2; break; }
+                if (sc == null) { sc = new Model.Product(); sc.id = a.uid(); sc.name = "SCRAP"; sc.unit = "કિલો"; sc.group = "GHERA"; sc.biz = a.db.settings.bizKey(); a.db.products.add(sc); a.save(); }
                 form.xlines.add(new String[]{sc.id, "", "", "T"});
                 pkQ = "";
                 renderForm();
@@ -108,7 +108,7 @@ final class Sheets {
             list.removeAllViews();
             String k = q.getText().toString().trim().toLowerCase();
             pkQ = q.getText().toString();
-            for (final Model.Product p : a.db.products) {
+            for (final Model.Product p : a.db.shown()) {
                 if (!k.isEmpty() && !p.name.toLowerCase().contains(k) && !p.group.toLowerCase().contains(k)) continue;
                 LinearLayout row = Ui.v(c);
                 row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
@@ -372,18 +372,20 @@ final class Sheets {
     // ---------- entry form ----------
     /** Every name in Item groups also becomes a product, so it can be picked in sale / purchase. */
     void ensureGroupProducts() {
+        if (!a.db.settings.isRim()) return;
         boolean added = false;
         android.content.SharedPreferences sp = a.getSharedPreferences("mh_groups_done", 0);
         java.util.Set<String> done = new java.util.HashSet<>(sp.getStringSet("done", new java.util.HashSet<String>()));
         for (String g : listOf(a.db.settings.groups)) {
             String n = g.trim();
-            if (n.isEmpty() || done.contains(n.toLowerCase())) continue;
-            done.add(n.toLowerCase());
+            String dk = a.db.settings.bizKey() + ":" + n.toLowerCase();
+            if (n.isEmpty() || done.contains(dk)) continue;
+            done.add(dk);
             boolean has = false;
-            for (Model.Product p : a.db.products) if (p.name.trim().equalsIgnoreCase(n)) { has = true; break; }
+            for (Model.Product p : a.db.shown()) if (p.name.trim().equalsIgnoreCase(n)) { has = true; break; }
             if (has) continue;
             Model.Product p = new Model.Product();
-            p.id = a.uid(); p.name = n; p.group = n; p.unit = unitList().get(0);
+            p.id = a.uid(); p.name = n; p.group = n; p.unit = unitList().get(0); p.biz = a.db.settings.bizKey();
             a.db.products.add(p);
             added = true;
         }
@@ -613,7 +615,7 @@ final class Sheets {
             hs.addView(cl);
             s.add(hs);
         }
-        boolean prodOn = !a.db.settings.biz.equals("service") && !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
+        boolean prodOn = !a.db.settings.biz.equals("service") && !a.db.shown().isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
         if (prodOn) {
             s.add(Ui.label(c, "માલ (એકથી વધુ ઉમેરી શકો)"));
             for (int i = 0; i < f.lines.size(); i++) {
@@ -1863,7 +1865,7 @@ final class Sheets {
         hs.setHorizontalScrollBarEnabled(false);
         LinearLayout pl = Ui.h(c);
         Ui.pad(pl, 0, 6, 0, 0);
-        for (final Model.Product p : a.db.products) {
+        for (final Model.Product p : a.db.shown()) {
             pl.addView(Ui.chip(c, p.name + " · સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + (p.godown.isEmpty() ? "" : " · " + p.godown), p.id.equals(jbProd), new Runnable() { @Override public void run() { keep.run(); jbProd = p.id; jobForm(out); } }));
         }
         hs.addView(pl);
@@ -1910,14 +1912,14 @@ final class Sheets {
     void prodSheet() {
         ensureGroupProducts();
         Ui.Sheet s = open("પ્રોડક્ટ / માલ");
-        if (a.db.products.isEmpty()) {
+        if (a.db.shown().isEmpty()) {
             TextView e = Ui.t(c, "હજી કોઈ પ્રોડક્ટ નથી.", 14, Ui.MUTED, false);
             e.setGravity(Gravity.CENTER);
             Ui.pad(e, 10, 12, 10, 12);
             s.add(e);
         } else {
             LinearLayout list = Ui.v(c);
-            for (final Model.Product p : a.db.products) {
+            for (final Model.Product p : a.db.shown()) {
                 LinearLayout row = Ui.h(c);
                 row.setBackground(Ui.rr(Ui.SURFACE2, 0, 14));
                 Ui.pad(row, 12, 10, 12, 10);
@@ -1978,7 +1980,7 @@ final class Sheets {
                 String n = pfName.trim();
                 if (n.isEmpty() || pfRate.trim().isEmpty()) { a.toast("નામ અને રેટ લખો"); return; }
                 Model.Product p = ex != null ? ex : new Model.Product();
-                if (ex == null) { p.id = a.uid(); a.db.products.add(p); }
+                if (ex == null) { p.id = a.uid(); p.biz = a.db.settings.bizKey(); a.db.products.add(p); }
                 p.name = n; p.rate = parseD(pfRate); p.unit = pfUnit; p.openQty = parseD(pfQty); p.group = pfGroup; p.godown = pfGodown;
                 a.db.settings.productMode = true;
                 a.save(); prodSheet(); a.render();

@@ -73,7 +73,7 @@ public final class Model {
     }
 
     public static final class Product {
-        public String id = "", name = "", unit = "", group = "", godown = "";
+        public String id = "", name = "", unit = "", group = "", godown = "", biz = "";
         public double rate, openQty;
     }
 
@@ -83,6 +83,7 @@ public final class Model {
         public double openCash, openBank;
         public String biz = "store", bizCat = "";
         public boolean isRim() { return "store".equals(biz) && "rimplate".equals(bizCat); }
+        public String bizKey() { return isRim() ? "rimplate" : "gen"; }
         public boolean productMode = false, speak = true, setupDone = false, gstOn = false;
         public double gstRate = 18;
     }
@@ -122,6 +123,19 @@ public final class Model {
         public List<Party> parties = new ArrayList<>();
         public List<Txn> txns = new ArrayList<>();
         public List<Product> products = new ArrayList<>();
+
+        /** Items of the current business type only (each business type keeps its own item master). */
+        public List<Product> shown() {
+            String key = settings.bizKey();
+            boolean rimUsed = false;
+            for (Product p : products) if ("rimplate".equals(p.biz) || "GHERA".equals(p.group)) { rimUsed = true; break; }
+            List<Product> out = new ArrayList<>();
+            for (Product p : products) {
+                if (p.biz.isEmpty()) p.biz = rimUsed ? "rimplate" : key;
+                if (p.biz.equals(key)) out.add(p);
+            }
+            return out;
+        }
         public List<Pending> review = new ArrayList<>();
         public List<RemLog> remLog = new ArrayList<>();
         public List<VLog> vlog = new ArrayList<>();
@@ -308,6 +322,7 @@ public final class Model {
                 x.put("id", p.id); x.put("name", p.name); x.put("rate", p.rate); x.put("unit", p.unit);
                 if (!p.group.isEmpty()) x.put("group", p.group);
                 if (!p.godown.isEmpty()) x.put("godown", p.godown);
+                if (!p.biz.isEmpty()) x.put("biz", p.biz);
                 if (p.openQty != 0) x.put("openQty", p.openQty);
                 pr.add(x);
             }
@@ -415,7 +430,7 @@ public final class Model {
                 Map<String, Object> m = (Map<String, Object>) x;
                 Product p = new Product();
                 p.id = str(m, "id"); p.name = str(m, "name"); p.rate = num(m, "rate"); p.unit = str(m, "unit");
-                p.group = str(m, "group"); p.godown = str(m, "godown"); p.openQty = num(m, "openQty");
+                p.group = str(m, "group"); p.godown = str(m, "godown"); p.biz = str(m, "biz"); p.openQty = num(m, "openQty");
                 products.add(p);
             }
             Object so = o.get("settings");
