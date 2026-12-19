@@ -33,7 +33,7 @@ final class Sheets {
         List<String[]> lines = new ArrayList<>();
         double gst = -2;
         List<String[]> parts = new ArrayList<>();
-        boolean lock = false;
+        boolean lock = false, purch = false, sale = false;
     }
 
     private Form form;
@@ -240,13 +240,21 @@ final class Sheets {
 
     // ---------- new-note flow ----------
     void askIncome() {
-        ask("👛", "વેચાણ કયા ગ્રાહકને?", "ખાતાવાળા ગ્રાહકને (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("customer", "gave"); } },
-                "રોકડ વેચાણ (વૉક-ઇન)", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "income"; f.lock = true; openEntry(f); } });
+        Form f = new Form(); f.type = "income"; f.lock = true; openEntry(f);
     }
 
     void askExpense() {
-        ask("🏪", "ખરીદી કોની પાસેથી?", "ખાતાવાળા સપ્લાયર પાસેથી (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("creditor", "took"); } },
-                "રોકડ ખરીદી / ખર્ચ", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "expense"; f.lock = true; openEntry(f); } });
+        Form f = new Form(); f.type = "expense"; f.lock = true; openEntry(f);
+    }
+
+    void askSale() {
+        ask("🧾", "વેચાણ કયા ગ્રાહકને?", "ખાતાવાળા ગ્રાહકને (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("customer", "gave"); } },
+                "રોકડ વેચાણ (વૉક-ઇન)", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "income"; f.lock = true; f.sale = true; f.cat = "વેચાણ"; openEntry(f); } });
+    }
+
+    void askPurchase() {
+        ask("📦", "ખરીદી કોની પાસેથી?", "ખાતાવાળા સપ્લાયર પાસેથી (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("creditor", "took"); } },
+                "રોકડ ખરીદી", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "expense"; f.lock = true; f.purch = true; f.cat = "માલ ખરીદી"; openEntry(f); } });
     }
 
     // ---------- party picker ----------
@@ -494,6 +502,7 @@ final class Sheets {
         if (f.lock) {
             String bn = "";
             for (String[] b : BANNER) if (b[0].equals(f.type)) bn = b[1];
+            if (f.purch) bn = "રોકડ ખરીદી"; else if (f.sale) bn = "રોકડ વેચાણ";
             TextView b = Ui.t(c, bn, 15, Ui.ACCENT, true);
             b.setGravity(Gravity.CENTER);
             b.setBackground(Ui.rr(Ui.SOFT, 0, 12));
@@ -558,7 +567,7 @@ final class Sheets {
                 @Override public void accept(String v) { syncForm(); form.mode = v; renderForm(); }
             }));
         }
-        if (f.type.equals("expense")) {
+        if (f.type.equals("expense") && !f.purch) {
             s.add(Ui.label(c, "ખર્ચનો પ્રકાર"));
             android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
             hs.setHorizontalScrollBarEnabled(false);

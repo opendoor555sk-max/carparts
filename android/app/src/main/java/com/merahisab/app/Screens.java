@@ -309,8 +309,8 @@ final class Screens {
         }
         LinearLayout acts0 = Ui.h(c);
         Ui.pad(acts0, 10, 12, 10, 0);
-        acts0.addView(bigBtn("🧾", "+ વેચાણ", "રોકડ કે ઉધાર", "#F59E0B", "#B45309", new Runnable() { @Override public void run() { a.sheets.askIncome(); } }), btnLp(true));
-        acts0.addView(bigBtn("📦", "+ ખરીદી", "રોકડ કે ઉધાર", "#8B5CF6", "#6D28D9", new Runnable() { @Override public void run() { a.sheets.askExpense(); } }), btnLp(false));
+        acts0.addView(bigBtn("🧾", "+ વેચાણ", "રોકડ કે ઉધાર", "#F59E0B", "#B45309", new Runnable() { @Override public void run() { a.sheets.askSale(); } }), btnLp(true));
+        acts0.addView(bigBtn("📦", "+ ખરીદી", "રોકડ કે ઉધાર", "#8B5CF6", "#6D28D9", new Runnable() { @Override public void run() { a.sheets.askPurchase(); } }), btnLp(false));
         root.addView(acts0);
         LinearLayout acts1 = Ui.h(c), acts2 = Ui.h(c);
         Ui.pad(acts1, 10, 12, 10, 0); Ui.pad(acts2, 10, 8, 10, 0);

@@ -209,6 +209,10 @@ public final class I18n {
         put("બદલો", "बदलें", "change");
         put("🔍 માલ શોધો...", "🔍 माल खोजें...", "🔍 Search item...");
         put("પાછા જાઓ", "वापस जाएँ", "Back");
+        put("રોકડ ખરીદી", "नकद खरीदी", "Cash purchase");
+        put("રોકડ વેચાણ", "नकद बिक्री", "Cash sale");
+        put("માલ ખરીદી", "माल खरीदी", "Goods purchase");
+        put("વેચાણ", "बिक्री", "Sale");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
