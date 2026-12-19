@@ -124,7 +124,7 @@ final class Sheets {
                 row.addView(Ui.t(c, "સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + " " + p.unit + " · " + Fmt.money(p.rate) + (p.godown.isEmpty() ? "" : " · " + p.godown), 12, Ui.MUTED, false));
                 Ui.tap(row, new Runnable() { @Override public void run() {
                     String rate = p.rate == 0 ? "" : Fmt.plain(p.rate).replace(",", "");
-                    if (exch) { Model.Product gp = gheraOf(p); form.xlines.add(new String[]{gp.id, "1", gp.rate == 0 ? "" : Fmt.plain(gp.rate).replace(",", ""), ""}); }
+                    if (exch) { Model.Product gp = gheraOf(p); form.xlines.add(new String[]{gp.id, "", "", ""}); }
                     else { form.lines.add(new String[]{p.id, "1", rate}); applyLines(); }
                     pkQ = "";
                     renderForm();
