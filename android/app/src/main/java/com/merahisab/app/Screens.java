@@ -2089,7 +2089,7 @@ final class Screens {
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.shown().size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
-        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("💼", "હાથ પરની રોકડ", "મોહસિન ભાઈ વગેરે · આપ્યા / વાપર્યા", new Runnable() { @Override public void run() { sh.holdSheet(); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("💼", "હાથ પરની રોકડ", "મેનેજર વગેરે · આપ્યા / વાપર્યા", new Runnable() { @Override public void run() { sh.holdSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("👷", "કારીગર", Sheets.listOf(a.db.settings.karigars).size() + " કારીગર", new Runnable() { @Override public void run() { sh.manageList("karigars"); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🤝", "ભાગીદાર / ઝકાત", "નફો, ઉપાડ, ઝકાત", new Runnable() { @Override public void run() { sh.shareSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));

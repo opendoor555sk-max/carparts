@@ -115,7 +115,7 @@ public final class Model {
         public String owner = "", shop = "", phone = "", addr = "", lang = "gu-IN", theme = "system", upiId = "", upiName = "",
                 pinHash = "", bio = "", lastBackup = "", deviceId = "", budgets = "", units = "", groups = "", godowns = "", centres = "", gstin = "", ecats = "";
         public double openCash, openBank;
-        public String pZakat = "2.5", pCharity = "1", partners = "ઉમરભાઈ;મોહસિન અલી;કૈયુમભાઈ", karigars = "", holders = "";
+        public String pZakat = "2.5", pCharity = "0", partners = "", karigars = "", holders = "";
         public String biz = "store", bizCat = "";
         public boolean isRim() { return "store".equals(biz) && "rimplate".equals(bizCat); }
         public String bizKey() { return isRim() ? "rimplate" : "gen"; }
@@ -498,7 +498,7 @@ public final class Model {
                 s.upiId = str(m, "upiId"); s.upiName = str(m, "upiName");
                 s.productMode = Boolean.TRUE.equals(m.get("productMode"));
                 s.biz = str(m, "biz").equals("service") ? "service" : "store"; s.bizCat = str(m, "bizCat"); if (str(m, "biz").equals("rimplate")) s.bizCat = "rimplate"; s.budgets = str(m, "budgets");
-                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.ecats = str(m, "ecats"); if (m.get("pZakat") instanceof String) s.pZakat = str(m, "pZakat"); if (m.get("pCharity") instanceof String) s.pCharity = str(m, "pCharity"); if (m.get("partners") instanceof String) s.partners = str(m, "partners"); s.karigars = str(m, "karigars"); s.holders = str(m, "holders"); s.gstin = str(m, "gstin");
+                s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.ecats = str(m, "ecats"); if (m.get("pZakat") instanceof String) s.pZakat = str(m, "pZakat"); if (m.get("pCharity") instanceof String) s.pCharity = str(m, "pCharity"); if (m.get("partners") instanceof String) s.partners = str(m, "partners"); if (!s.isRim() && s.partners.hashCode() == -526317886) { s.partners = ""; s.pCharity = "0"; } s.karigars = str(m, "karigars"); s.holders = str(m, "holders"); s.gstin = str(m, "gstin");
                 s.gstOn = Boolean.TRUE.equals(m.get("gstOn")); s.gstRate = m.get("gstRate") instanceof Number ? ((Number) m.get("gstRate")).doubleValue() : 18; s.setupDone = Boolean.TRUE.equals(m.get("setupDone"));
                 s.speak = !Boolean.FALSE.equals(m.get("speak"));
                 s.pinHash = str(m, "pinHash"); s.bio = str(m, "bio"); s.lastBackup = str(m, "lastBackup"); s.deviceId = str(m, "deviceId");

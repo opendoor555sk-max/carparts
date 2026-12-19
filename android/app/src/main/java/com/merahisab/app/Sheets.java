@@ -87,7 +87,7 @@ final class Sheets {
         if (!g.isEmpty()) a.getSharedPreferences("mh_once", 0).edit().putString("lastGd", g).apply();
     }
 
-    /** "Stock 9 નંગ (Morbi 5 · Ahmedabad 4)" */
+    /** "Stock 9 (godown A 5 · godown B 4)" */
     String stockText(Model.Product p) {
         StringBuilder sb = new StringBuilder("સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + " " + p.unit);
         List<String> g = a.db.stockGodowns();
@@ -236,14 +236,14 @@ final class Sheets {
         s.show();
     }
 
-    // ---------- cash held by someone (e.g. Mohsin bhai runs Ahmedabad) ----------
+    // ---------- cash held by someone (e.g. a branch manager) ----------
     private String hdWho = "", hdAmt = "", hdNote = "", hdMode = "cash";
 
     void holdSheet() {
         Ui.Sheet s = open("હાથ પરની રોકડ");
         List<String> hl = listOf(a.db.settings.holders);
         LinearLayout box = Ui.v(c);
-        if (hl.isEmpty()) box.addView(Ui.t(c, I18n.tr("પહેલાં નામ ઉમેરો (જેમ કે મોહસિન ભાઈ)"), 14, Ui.MUTED, false));
+        if (hl.isEmpty()) box.addView(Ui.t(c, I18n.tr("પહેલાં નામ ઉમેરો (જેમ કે શાખાના મેનેજર)"), 14, Ui.MUTED, false));
         for (String h : hl) {
             double given = 0, spent = 0;
             java.util.LinkedHashMap<String, Double> by = new java.util.LinkedHashMap<>();
@@ -394,7 +394,7 @@ final class Sheets {
         s.add(Ui.label(c, "અલ્લાહ વાસ્તે %"));
         final EditText ch = Ui.fld(c, "1", st.pCharity, Ui.IN_NUM); s.add(ch);
         s.add(Ui.label(c, "ભાગીદારનાં નામ (; થી અલગ)"));
-        final EditText ps = Ui.fld(c, "ઉમરભાઈ;મોહસિન અલી;કૈયુમભાઈ", st.partners, Ui.IN_PLAIN); s.add(ps);
+        final EditText ps = Ui.fld(c, "નામ1;નામ2;નામ3", st.partners, Ui.IN_PLAIN); s.add(ps);
         s.add(Ui.btn(c, "સેવ કરો", "primary", new Runnable() { @Override public void run() {
             st.pZakat = z.getText().toString().trim(); st.pCharity = ch.getText().toString().trim(); st.partners = ps.getText().toString().trim();
             a.save(); a.render(); shareSheet();

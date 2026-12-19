@@ -178,7 +178,7 @@ public final class I18n {
         put("📥 તૈયાર થઈને આવ્યું", "📥 तैयार होकर आया", "📥 Received back ready");
         put("કારીગરને મોકલો", "कारीगर को भेजें", "Send to karigar");
         put("કારીગર પાસેથી આવ્યું", "कारीगर से आया", "Received from karigar");
-        put("કારીગરનું નામ (જેમ કે મોહસિન અલી, અમદાવાદ)", "कारीगर का नाम (जैसे मोहसिन अली, अहमदाबाद)", "Karigar name (e.g. Mohsin Ali, Ahmedabad)");
+        put("કારીગરનું નામ", "कारीगर का नाम", "Karigar name");
         put("કયો માલ મોકલ્યો (સ્ક્રેપ)", "कौन सा माल भेजा (स्क्रैप)", "Which item sent (scrap)");
         put("કયો માલ તૈયાર થઈને આવ્યો", "कौन सा माल तैयार होकर आया", "Which item came back ready");
         put("નંગ / જથ્થો", "नग / मात्रा", "Pieces / Qty");
@@ -327,7 +327,7 @@ public final class I18n {
         put("હાથ પર પૈસા આપ્યા", "हाथ पर पैसे दिए", "Money given to hold");
         put("હાથ પર આપ્યા", "हाथ पर दिए", "Given to hold");
         put("હાથ પરની રોકડ", "हाथ पर की रोकड़", "Cash held by others");
-        put("મોહસિન ભાઈ વગેરે · આપ્યા / વાપર્યા", "मोहसिन भाई आदि · दिए / खर्चे", "e.g. Mohsin bhai · given / spent");
+        put("મેનેજર વગેરે · આપ્યા / વાપર્યા", "मैनेजर आदि · दिए / खर्चे", "e.g. manager · given / spent");
         put("કારીગર", "कारीगर", "Karigar");
         put("હાથ પર રોકડ રાખનાર", "हाथ पर रोकड़ रखने वाले", "People holding cash");
         put("દ્વારા", "द्वारा", "via");
@@ -335,7 +335,7 @@ public final class I18n {
         put("વાપર્યા", "खर्चे", "Spent");
         put("＋ પૈસા આપ્યા", "＋ पैसे दिए", "＋ Money given");
         put("👥 નામની યાદી", "👥 नामों की सूची", "👥 Names list");
-        put("પહેલાં નામ ઉમેરો (જેમ કે મોહસિન ભાઈ)", "पहले नाम जोड़ें (जैसे मोहसिन भाई)", "Add a name first (e.g. Mohsin bhai)");
+        put("પહેલાં નામ ઉમેરો (જેમ કે શાખાના મેનેજર)", "पहले नाम जोड़ें (जैसे शाखा मैनेजर)", "Add a name first (e.g. branch manager)");
         put("કોને આપ્યા", "किसे दिए", "Given to");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
