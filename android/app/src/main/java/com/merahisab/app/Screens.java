@@ -779,6 +779,8 @@ final class Screens {
             case "xin": case "xbuy": case "xbuyc": glyph = "♻"; tag = "સ્ક્રેપ ખરીદી"; good = true; break;
             case "jobout": glyph = "📤"; tag = "જોબ મોકલ્યું"; good = true; break;
             case "jobin": glyph = "📥"; tag = "જોબ આવ્યું"; good = false; break;
+            case "move": glyph = "🔁"; tag = "ગોડાઉન બદલ્યું"; good = true; break;
+            case "make": glyph = "🏭"; tag = "ઉત્પાદન"; good = true; break;
             default: glyph = t.items.isEmpty() ? "🧾" : "🛒"; tag = t.items.isEmpty() ? "ખર્ચ" : "ખરીદી"; good = false;
         }
         String sub;
@@ -1421,10 +1423,23 @@ final class Screens {
                 double rate = costRate(p), val = q * rate;
                 sQty += q; sVal += val;
                 rows.add(rl(p.name + " · " + Fmt.plain(q) + " " + p.unit + " × " + Fmt.money(rate), val, q < 0 ? Ui.RED : Ui.TEXT));
-                rows.add(rn("   આ સમયમાં આવ્યું " + Fmt.plain(in) + " · ગયું " + Fmt.plain(out) + (p.godown.isEmpty() ? "" : " · " + p.godown)));
+                rows.add(rn("   " + a.sheets.stockText(p)));
+                rows.add(rn("   આ સમયમાં આવ્યું " + Fmt.plain(in) + " · ગયું " + Fmt.plain(out)));
             }
             if (any) rows.add(rt((gh ? "ઘેરા / સ્ક્રેપ કુલ" : "માલ કુલ") + " · " + Fmt.plain(sQty) + " નંગ", sVal, Ui.TEXT));
             gQty += sQty; gVal += sVal;
+        }
+        List<String> gds = a.db.stockGodowns();
+        if (!gds.isEmpty()) {
+            rows.add(rh("ગોડાઉન પ્રમાણે"));
+            List<String> all = new ArrayList<>(gds);
+            all.add("");
+            for (String gd : all) {
+                double gq = 0, gv = 0;
+                for (Model.Product p : a.db.shown()) { double q = a.db.stockAt(p.id, gd); gq += q; gv += q * costRate(p); }
+                if (gd.isEmpty() && Math.abs(gq) < 0.0001) continue;
+                rows.add(rl((gd.isEmpty() ? "ગોડાઉન વગર" : gd) + " · " + Fmt.plain(gq) + " નંગ", gv, Ui.TEXT));
+            }
         }
         rows.add(rh("બધો માલ"));
         rows.add(rt("કુલ સ્ટોક · " + Fmt.plain(gQty) + " નંગ", gVal, Ui.TEXT));
@@ -2018,6 +2033,7 @@ final class Screens {
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🔁", "ગોડાઉન / ઉત્પાદન", "માલ મોકલો · માલ બનાવો", new Runnable() { @Override public void run() { sh.stockOpsSheet(); } }));
         if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.listSheet("godowns"); } }));
         tiles.add(masterTile("🎯", "ખર્ચ કેન્દ્ર", Sheets.listOf(a.db.settings.centres).size() + " કેન્દ્ર", new Runnable() { @Override public void run() { sh.listSheet("centres"); } }));
         tiles.add(masterTile("🧾", "ખર્ચ વર્ગ", "વર્ગ મુજબ ખર્ચ", new Runnable() { @Override public void run() { sh.expCatSheet(); } }));

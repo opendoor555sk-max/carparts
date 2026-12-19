@@ -35,14 +35,18 @@ public final class Model {
         TYPES.put("xbuyc", new TypeInfo("xbuyc", "ઘેરા ખરીદી (એક્સચેન્જ)", true, 0, -1, "customer"));
         TYPES.put("jobout", new TypeInfo("jobout", "જોબ કામ મોકલ્યું", false, 0, 0, "creditor"));
         TYPES.put("jobin", new TypeInfo("jobin", "જોબ કામ આવ્યું", true, 0, -1, "creditor"));
+        TYPES.put("move", new TypeInfo("move", "માલ મોકલ્યો (ગોડાઉન બદલ્યું)", false, 0, 0, "creditor"));
+        TYPES.put("make", new TypeInfo("make", "માલ બનાવ્યો (ઉત્પાદન)", false, 0, 0, "creditor"));
     }
     public static TypeInfo type(String k) { return TYPES.get(k); }
 
     /** Item lines of a bill: {prodId, qty, rate}. */
-    public static List<String[]> items(Txn t) {
+    public static List<String[]> items(Txn t) { return parseItems(t.items); }
+
+    public static List<String[]> parseItems(String raw) {
         List<String[]> out = new ArrayList<>();
-        if (t.items == null || t.items.isEmpty()) return out;
-        for (String part : t.items.split(";")) {
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split(";")) {
             String[] f = part.split("\\|");
             if (f.length >= 2) out.add(new String[]{f[0], f[1], f.length > 2 ? f[2] : "0"});
         }
@@ -50,7 +54,30 @@ public final class Model {
     }
 
     /** Signed stock movement of one product in one entry. */
+    private static double d(String s) { try { return Double.parseDouble(s.trim()); } catch (Exception e) { return 0; } }
+
+    /** Stock change of one product at one godown (def = product's own godown for entries without one). */
+    public static double qtyAt(Txn t, String prodId, String gd, String def) {
+        if (t.type.equals("move")) {
+            double q = 0;
+            for (String[] it : items(t)) if (it[0].equals(prodId)) q += d(it[1]);
+            double r = 0;
+            if (gd.equals(t.godown)) r -= q;
+            if (gd.equals(t.to)) r += q;
+            return r;
+        }
+        String loc = t.godown.isEmpty() ? def : t.godown;
+        return loc.equals(gd) ? qtyOf(t, prodId) : 0;
+    }
+
     public static double qtyOf(Txn t, String prodId) {
+        if (t.type.equals("move")) return 0;
+        if (t.type.equals("make")) {
+            double q = 0;
+            for (String[] it : items(t)) if (it[0].equals(prodId)) q += d(it[1]);
+            for (String[] it : parseItems(t.inItems)) if (it[0].equals(prodId)) q -= d(it[1]);
+            return q;
+        }
         double q = 0;
         if (prodId.equals(t.prodId) && t.qty > 0) q += t.qty;
         for (String[] it : items(t)) if (it[0].equals(prodId)) { try { q += Double.parseDouble(it[1]); } catch (Exception e) { } }
@@ -67,7 +94,7 @@ public final class Model {
     }
 
     public static final class Txn {
-        public String id = "", type = "income", partyId = null, note = "", mode = "", cat = "", said = "", due = "", date = "", by = "", prodId = "", centre = "", items = "";
+        public String id = "", type = "income", partyId = null, note = "", mode = "", cat = "", said = "", due = "", date = "", by = "", prodId = "", centre = "", items = "", godown = "", to = "", inItems = "";
         public double amount, qty, gst = -1;
         public long ts, upd;
     }
@@ -197,6 +224,22 @@ public final class Model {
             return q;
         }
 
+        /** Stock of one product at one godown ("" = no godown). */
+        public double stockAt(String prodId, String gd) {
+            Product p = product(prodId);
+            if (p == null) return 0;
+            double q = p.godown.equals(gd) ? p.openQty : 0;
+            for (Txn t : txns) q += qtyAt(t, prodId, gd, p.godown);
+            return q;
+        }
+
+        /** Godowns to show stock for: the master list, plus "" if any stock has no godown. */
+        public List<String> stockGodowns() {
+            List<String> l = new ArrayList<>();
+            for (String g : settings.godowns.split(";")) { g = g.trim(); if (!g.isEmpty()) l.add(g); }
+            return l;
+        }
+
         public Totals monthTotals(String key) {
             Totals o = new Totals();
             for (Txn t : txns) {
@@ -313,6 +356,9 @@ public final class Model {
                 if (!t.prodId.isEmpty()) { x.put("prodId", t.prodId); x.put("qty", t.qty); }
                 if (!t.items.isEmpty()) x.put("items", t.items);
                 if (!t.centre.isEmpty()) x.put("centre", t.centre);
+                if (!t.godown.isEmpty()) x.put("godown", t.godown);
+                if (!t.to.isEmpty()) x.put("to", t.to);
+                if (!t.inItems.isEmpty()) x.put("inItems", t.inItems);
                 if (t.gst >= 0) x.put("gst", t.gst);
                 ts.add(x);
             }
@@ -420,7 +466,7 @@ public final class Model {
                 t.type = str(m, "type"); t.partyId = m.get("partyId") instanceof String ? (String) m.get("partyId") : null;
                 t.amount = num(m, "amount"); t.note = str(m, "note"); t.mode = str(m, "mode"); t.cat = str(m, "cat");
                 t.said = str(m, "said"); t.due = str(m, "due"); t.by = str(m, "by");
-                t.prodId = str(m, "prodId"); t.qty = num(m, "qty"); t.centre = str(m, "centre"); t.items = str(m, "items");
+                t.prodId = str(m, "prodId"); t.qty = num(m, "qty"); t.centre = str(m, "centre"); t.items = str(m, "items"); t.godown = str(m, "godown"); t.to = str(m, "to"); t.inItems = str(m, "inItems");
                 t.gst = m.get("gst") instanceof Number ? ((Number) m.get("gst")).doubleValue() : -1;
                 if (!TYPES.containsKey(t.type)) continue;
                 txns.add(t);

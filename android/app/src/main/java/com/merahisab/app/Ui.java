@@ -239,7 +239,7 @@ public final class Ui {
             case "took": return "b";
             case "paid": return "r";
             case "income": return "g";
-            case "xin": case "xbuy": case "xbuyc": case "jobout": return "b";
+            case "xin": case "xbuy": case "xbuyc": case "jobout": case "move": case "make": return "b";
             default: return "r";
         }
     }
