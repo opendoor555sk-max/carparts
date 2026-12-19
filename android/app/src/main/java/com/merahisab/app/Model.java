@@ -427,7 +427,7 @@ public final class Model {
                 s.openCash = num(m, "openCash"); s.openBank = num(m, "openBank");
                 s.upiId = str(m, "upiId"); s.upiName = str(m, "upiName");
                 s.productMode = Boolean.TRUE.equals(m.get("productMode"));
-                s.biz = str(m, "biz").equals("service") ? "service" : "store"; s.bizCat = str(m, "bizCat"); s.budgets = str(m, "budgets");
+                s.biz = str(m, "biz").equals("service") ? "service" : str(m, "biz").equals("rimplate") ? "rimplate" : "store"; s.bizCat = str(m, "bizCat"); s.budgets = str(m, "budgets");
                 s.units = str(m, "units"); s.groups = str(m, "groups"); s.godowns = str(m, "godowns"); s.centres = str(m, "centres"); s.gstin = str(m, "gstin");
                 s.gstOn = Boolean.TRUE.equals(m.get("gstOn")); s.gstRate = m.get("gstRate") instanceof Number ? ((Number) m.get("gstRate")).doubleValue() : 18; s.setupDone = Boolean.TRUE.equals(m.get("setupDone"));
                 s.speak = !Boolean.FALSE.equals(m.get("speak"));

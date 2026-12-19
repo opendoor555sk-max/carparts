@@ -196,6 +196,7 @@ public class MainActivity extends Activity {
             setupHero(l, "તમે શું કરો છો?", "તમારા માટે સૌથી યોગ્ય પ્રોફાઇલ પસંદ કરો", null);
             l.addView(setupOption("દુકાન / સ્ટોર", "દુકાન, ગ્રાહકો અને સ્ટોક મેનેજ કરો", st.biz.equals("store"), new Runnable() { @Override public void run() { st.biz = "store"; showSetup(2); } }));
             l.addView(setupOption("સર્વિસ પ્રોવાઈડર", "કામ, સર્વિસ, પાર્ટ અને ઉધાર-રોકડ", st.biz.equals("service"), new Runnable() { @Override public void run() { st.biz = "service"; showSetup(2); } }));
+            l.addView(setupOption("રિમ પ્લેટ બિઝનેસ", "વેચાણ, એક્સચેન્જ, ઘેરા, સ્ક્રેપ અને જોબ કામ", st.biz.equals("rimplate"), new Runnable() { @Override public void run() { st.biz = "rimplate"; showSetup(2); } }));
             l.addView(Ui.btn(this, "આગળ", "primary", new Runnable() {
                 @Override public void run() { save(); showSetup(st.biz.equals("service") ? 3 : 4); }
             }));

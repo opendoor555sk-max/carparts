@@ -31,6 +31,8 @@ final class Sheets {
         String id = null, type = "income", partyId = null, name = "", amount = "", note = "", date = Fmt.today(), mode = "cash",
                 cat = "અન્ય", said = "", due = "", prodId = "", qty = "", pendingId = null, svc = "", paid = "", centre = "", xProdId = "", xQty = "", xRate = "";
         List<String[]> lines = new ArrayList<>();
+        List<String[]> xlines = new ArrayList<>();
+        boolean xCut = false;
         double gst = -2;
         List<String[]> parts = new ArrayList<>();
         boolean lock = false, purch = false, sale = false;
@@ -40,9 +42,15 @@ final class Sheets {
     private EditText fName, fAmt, fNote, fQty, fSvc, fPaid, fXQty, fXRate;
     private final List<EditText> partNames = new ArrayList<>(), partAmts = new ArrayList<>();
     private TextView tvTot;
-    private final List<EditText> lineQty = new ArrayList<>(), lineRate = new ArrayList<>();
+    private final List<EditText> lineQty = new ArrayList<>(), lineRate = new ArrayList<>(), xQtyF = new ArrayList<>(), xRateF = new ArrayList<>();
 
     private void readLines() {
+        if (form != null && xQtyF.size() == form.xlines.size()) {
+            for (int i = 0; i < xQtyF.size(); i++) {
+                String[] l = form.xlines.get(i);
+                form.xlines.set(i, new String[]{l[0], xQtyF.get(i).getText().toString(), xRateF.get(i).getText().toString(), l[3]});
+            }
+        }
         if (form == null || lineQty.size() != form.lines.size()) return;
         for (int i = 0; i < lineQty.size(); i++) {
             String[] l = form.lines.get(i);
@@ -85,6 +93,16 @@ final class Sheets {
         final Ui.Sheet s = open(exch ? "એક્સચેન્જનો માલ પસંદ કરો" : "માલ પસંદ કરો");
         final EditText q = Ui.fld(c, "🔍 માલ શોધો...", pkQ, Ui.IN_PLAIN);
         s.add(q);
+        if (exch) {
+            s.add(Ui.btn(c, "♻ ફક્ત સ્ક્રેપ (જથ્થો + કિંમત)", "primary", new Runnable() { @Override public void run() {
+                Model.Product sc = null;
+                for (Model.Product q2 : a.db.products) if (q2.name.trim().equalsIgnoreCase("SCRAP")) { sc = q2; break; }
+                if (sc == null) { sc = new Model.Product(); sc.id = a.uid(); sc.name = "SCRAP"; sc.unit = "કિલો"; sc.group = "GHERA"; a.db.products.add(sc); a.save(); }
+                form.xlines.add(new String[]{sc.id, "", "", "T"});
+                pkQ = "";
+                renderForm();
+            } }));
+        }
         final LinearLayout list = Ui.v(c);
         final Runnable fill = new Runnable() { @Override public void run() {
             list.removeAllViews();
@@ -102,7 +120,7 @@ final class Sheets {
                 row.addView(Ui.t(c, "સ્ટોક " + Fmt.plain(a.db.stockOf(p.id)) + " " + p.unit + " · " + Fmt.money(p.rate) + (p.godown.isEmpty() ? "" : " · " + p.godown), 12, Ui.MUTED, false));
                 Ui.tap(row, new Runnable() { @Override public void run() {
                     String rate = p.rate == 0 ? "" : Fmt.plain(p.rate).replace(",", "");
-                    if (exch) { Model.Product gp = gheraOf(p); form.xProdId = gp.id; if (form.xQty.trim().isEmpty()) form.xQty = "1"; if (form.xRate.trim().isEmpty()) form.xRate = gp.rate == 0 ? "" : Fmt.plain(gp.rate).replace(",", ""); }
+                    if (exch) { Model.Product gp = gheraOf(p); form.xlines.add(new String[]{gp.id, "1", gp.rate == 0 ? "" : Fmt.plain(gp.rate).replace(",", ""), ""}); }
                     else { form.lines.add(new String[]{p.id, "1", rate}); applyLines(); }
                     pkQ = "";
                     renderForm();
@@ -508,7 +526,7 @@ final class Sheets {
         if (!okMode) f.mode = "cash";
         final Ui.Sheet s = open(f.pendingId != null ? "રિવ્યુ: અવાજની નોંધ" : (f.id != null ? "નોંધમાં ફેરફાર" : "નોંધ ઉમેરો"));
         fName = null; fNote = null; fQty = null; suggBox = null; fSvc = null; fPaid = null; fXQty = null; fXRate = null; tvTot = null;
-        partNames.clear(); partAmts.clear(); lineQty.clear(); lineRate.clear();
+        partNames.clear(); partAmts.clear(); lineQty.clear(); lineRate.clear(); xQtyF.clear(); xRateF.clear();
         svcOn = a.db.settings.biz.equals("service") && f.type.equals("gave") && f.id == null;
         paidOn = (f.type.equals("gave") || f.type.equals("took")) && f.id == null;
 
@@ -629,18 +647,43 @@ final class Sheets {
             }
             s.add(Ui.btn(c, f.lines.isEmpty() ? "＋ માલ પસંદ કરો" : "＋ બીજો માલ ઉમેરો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(false); } }));
         }
-        if (!a.db.products.isEmpty() && f.id == null && (f.type.equals("gave") || (f.type.equals("income") && f.sale))) {
-            s.add(Ui.label(c, "એક્સચેન્જમાં લીધું (જૂનો માલ / સ્ક્રેપ)"));
-            Model.Product xp0 = a.db.product(f.xProdId);
-            s.add(Ui.btn(c, xp0 == null ? "＋ એક્સચેન્જનો માલ પસંદ કરો" : "🔁 " + xp0.name + " · બદલો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(true); } }));
-            if (xp0 != null) {
-                s.add(Ui.btn(c, "એક્સચેન્જ કાઢી નાખો", "ghost", new Runnable() { @Override public void run() { syncForm(); form.xProdId = ""; renderForm(); } }));
-                s.add(Ui.label(c, "એક્સચેન્જ: નંગ / જથ્થો"));
-                fXQty = Ui.fld(c, "0", f.xQty, Ui.IN_NUM);
-                s.add(fXQty);
-                s.add(Ui.label(c, "ઘેરાની કિંમત (એક નંગ, ₹) · કુલ વેચાણમાં ઉમેરાશે, બાકીમાં નહીં"));
-                fXRate = Ui.fld(c, "0", f.xRate, Ui.IN_NUM);
-                s.add(fXRate);
+        if (a.db.settings.biz.equals("rimplate") && f.id == null && (f.type.equals("gave") || (f.type.equals("income") && f.sale))) {
+            s.add(Ui.label(c, "એક્સચેન્જ / ઘેરા / સ્ક્રેપ (જરૂરી નથી · એકથી વધુ)"));
+            for (int i = 0; i < f.xlines.size(); i++) {
+                final int idx = i;
+                final String[] ln = f.xlines.get(i);
+                Model.Product lp = a.db.product(ln[0]);
+                boolean scrap = "T".equals(ln[3]);
+                LinearLayout box = Ui.v(c);
+                box.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
+                Ui.pad(box, 10, 8, 10, 8);
+                LinearLayout.LayoutParams bp = Ui.fillW();
+                bp.setMargins(0, Ui.dp(3), 0, Ui.dp(3));
+                box.setLayoutParams(bp);
+                LinearLayout top = Ui.h(c);
+                top.addView(Ui.t(c, "🔁 " + (lp == null ? "?" : lp.name), 14, Ui.TEXT, true), Ui.weight(1));
+                TextView del = Ui.t(c, "✕", 18, Ui.RED, true);
+                Ui.pad(del, 10, 0, 4, 0);
+                Ui.tap(del, new Runnable() { @Override public void run() { syncForm(); form.xlines.remove(idx); renderForm(); } });
+                top.addView(del);
+                box.addView(top);
+                LinearLayout row = Ui.h(c);
+                EditText q = Ui.fld(c, scrap ? "જથ્થો (કિલો/નંગ)" : "નંગ", ln[1], Ui.IN_NUM);
+                EditText r = Ui.fld(c, scrap ? "કુલ કિંમત ₹" : "એક નંગની કિંમત ₹", ln[2], Ui.IN_NUM);
+                LinearLayout.LayoutParams lq = Ui.weight(1); lq.setMargins(0, 0, Ui.dp(6), 0);
+                row.addView(q, lq);
+                row.addView(r, Ui.weight(1));
+                box.addView(row);
+                xQtyF.add(q); xRateF.add(r);
+                s.add(box);
+            }
+            s.add(Ui.btn(c, f.xlines.isEmpty() ? "＋ એક્સચેન્જ / સ્ક્રેપ ઉમેરો" : "＋ બીજું એક્સચેન્જ ઉમેરો", "ghost", new Runnable() { @Override public void run() { syncForm(); itemPicker(true); } }));
+            if (!f.xlines.isEmpty()) {
+                LinearLayout cm = Ui.h(c);
+                Ui.pad(cm, 0, 6, 0, 0);
+                cm.addView(Ui.chip(c, "કિંમત કુલ વેચાણમાં ઉમેરો", !f.xCut, new Runnable() { @Override public void run() { syncForm(); form.xCut = false; renderForm(); } }));
+                cm.addView(Ui.chip(c, "કિંમત બિલમાંથી કાપો", f.xCut, new Runnable() { @Override public void run() { syncForm(); form.xCut = true; renderForm(); } }));
+                s.add(cm);
             }
         }
         if (!a.db.settings.centres.isEmpty() && (f.type.equals("expense") || f.type.equals("income"))) {
@@ -796,12 +839,31 @@ final class Sheets {
         }
         if (!(total > 0)) { a.toast("રકમ લખો"); return; }
         amt = total;
-        Model.Product xp = (f.id == null && (f.type.equals("gave") || f.type.equals("income"))) ? a.db.product(f.xProdId) : null;
-        double xq = xp == null ? 0 : parseD(f.xQty), xv = xq * parseD(f.xRate);
+        boolean xOk = f.id == null && a.db.settings.biz.equals("rimplate") && (f.type.equals("gave") || f.type.equals("income"));
+        double xv = 0;
+        StringBuilder xItems = new StringBuilder(), xNote = new StringBuilder();
+        if (xOk) for (String[] l : f.xlines) {
+            Model.Product lp = a.db.product(l[0]);
+            double q = parseD(l[1]);
+            if (lp == null || !(q > 0)) continue;
+            boolean scrap = "T".equals(l[3]);
+            double val = scrap ? parseD(l[2]) : q * parseD(l[2]);
+            double rate = q > 0 ? val / q : 0;
+            xv += val;
+            if (xItems.length() > 0) { xItems.append(';'); xNote.append(", "); }
+            xItems.append(lp.id).append('|').append(q).append('|').append(rate);
+            xNote.append(lp.name).append(" × ").append(Fmt.plain(q)).append(" ").append(Fmt.money(val));
+        }
         double payAmt = amt;
-        if (xp != null && xq > 0) {
-            amt = payAmt + xv;
-            noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "એક્સચેન્જ ભાવ " + Fmt.money(payAmt) + " + ઘેરા " + xp.name + " × " + Fmt.plain(xq) + " " + Fmt.money(xv) + " = કુલ " + Fmt.money(amt);
+        if (xv > 0 || xItems.length() > 0) {
+            if (f.xCut) {
+                if (xv > amt) { a.toast("એક્સચેન્જની રકમ બિલ કરતાં વધારે છે"); return; }
+                payAmt = amt - xv;
+                noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "વેચાણ " + Fmt.money(amt) + " − ઘેરા (" + xNote + ") " + Fmt.money(xv) + " = લેવાના " + Fmt.money(payAmt);
+            } else {
+                amt = payAmt + xv;
+                noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "એક્સચેન્જ ભાવ " + Fmt.money(payAmt) + " + ઘેરા (" + xNote + ") " + Fmt.money(xv) + " = કુલ " + Fmt.money(amt);
+            }
         }
         if (!Fmt.validIso(f.date)) { a.toast("તારીખ પસંદ કરો"); return; }
         String pid = null;
@@ -848,7 +910,7 @@ final class Sheets {
             }
         }
         if (!replaced) a.db.txns.add(rec);
-        if (xp != null && xq > 0) {
+        if (xItems.length() > 0) {
             Model.Txn xr = new Model.Txn();
             xr.id = a.uid();
             xr.ts = rec.ts + 2; xr.upd = xr.ts; xr.by = rec.by;
@@ -856,10 +918,9 @@ final class Sheets {
             xr.type = f.type.equals("gave") ? "xbuyc" : "xbuy";
             xr.mode = f.type.equals("gave") ? "" : f.mode;
             xr.partyId = pid;
-            xr.prodId = xp.id;
-            xr.qty = xq;
+            xr.items = xItems.toString();
             xr.amount = xv;
-            xr.note = "ઘેરા ખરીદી (એક્સચેન્જ) · " + xp.name + " × " + Fmt.plain(xq) + " · " + Fmt.money(xv);
+            xr.note = "ઘેરા ખરીદી (એક્સચેન્જ) · " + xNote;
             a.db.txns.add(xr);
         }
         double netAmt = payAmt;
@@ -1080,7 +1141,7 @@ final class Sheets {
         s.add(srow("રિમાઇન્ડર ઇતિહાસ", "કોને કોને મોકલ્યું", null, new Runnable() { @Override public void run() { reminderHistorySheet(); } }));
         s.add(srow("અવાજ ટેસ્ટ લૉગ", "શું બોલ્યા, એપ શું સમજ્યું", null, new Runnable() { @Override public void run() { voiceLogSheet(); } }));
         s.add(srow("એપે શીખેલું", a.db.learn.size() + " નામ શીખ્યા", null, new Runnable() { @Override public void run() { learnedSheet(); } }));
-        s.add(srow("વ્યવસાયનો પ્રકાર", a.db.settings.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર" : "દુકાન / સ્ટોર", null, new Runnable() { @Override public void run() { bizSheet(); } }));
+        s.add(srow("વ્યવસાયનો પ્રકાર", a.db.settings.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર" : a.db.settings.biz.equals("rimplate") ? "રિમ પ્લેટ બિઝનેસ" : "દુકાન / સ્ટોર", null, new Runnable() { @Override public void run() { bizSheet(); } }));
         s.add(srow("સેટિંગ્સ", "થીમ, પિન, બેકઅપ", null, new Runnable() { @Override public void run() { close(); a.go("more"); } }));
         s.add(srow("બેકઅપ લો", a.backupTimeText(), null, new Runnable() { @Override public void run() { backupSheet(); } }));
         if (!a.db.settings.pinHash.isEmpty()) s.add(srow("હમણાં લૉક કરો", "એપ ફરી ખોલવા પિન જોઈશે", null, new Runnable() { @Override public void run() { close(); a.showPin("unlock", null); } }));
@@ -2355,6 +2416,7 @@ final class Sheets {
         Ui.Sheet s = open("વ્યવસાયનો પ્રકાર");
         s.add(Ui.btn(c, "દુકાન / સ્ટોર", a.db.settings.biz.equals("store") ? "primary" : "ghost", new Runnable() { @Override public void run() { a.db.settings.biz = "store"; a.save(); close(); a.render(); } }));
         s.add(Ui.btn(c, "સર્વિસ પ્રોવાઈડર", a.db.settings.biz.equals("service") ? "primary" : "ghost", new Runnable() { @Override public void run() { a.db.settings.biz = "service"; a.save(); close(); a.render(); } }));
+        s.add(Ui.btn(c, "રિમ પ્લેટ બિઝનેસ (એક્સચેન્જ, ઘેરા, સ્ક્રેપ, જોબ કામ)", a.db.settings.biz.equals("rimplate") ? "primary" : "ghost", new Runnable() { @Override public void run() { a.db.settings.biz = "rimplate"; a.save(); close(); a.render(); } }));
         s.add(Ui.btn(c, "બંધ કરો", "ghost", new Runnable() { @Override public void run() { close(); } }));
         s.show();
     }
