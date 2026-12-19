@@ -326,7 +326,7 @@ final class Sheets {
         addShareRow(box, "🕌 " + I18n.tr("ઝકાત") + " (" + a.db.settings.pZakat + "%)", sp[0], zPaid);
         addShareRow(box, "🤲 " + I18n.tr("અલ્લાહ વાસ્તે") + " (" + a.db.settings.pCharity + "%)", sp[1], cPaid);
         for (int i = 0; i < ps.size(); i++) addShareRow(box, "👤 " + ps.get(i), sp[3 + i], drawn[i]);
-        s.add(scrollBox(box, 340));
+        s.add(box);
         s.add(Ui.btn(c, "🕌 ઝકાત ચૂકવી", "primary", new Runnable() { @Override public void run() { shKind = "zpay"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
         s.add(Ui.btn(c, "🤲 અલ્લાહ વાસ્તે આપ્યા", "primary", new Runnable() { @Override public void run() { shKind = "cpay"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
         s.add(Ui.btn(c, "👤 ભાગીદારનો ઉપાડ", "primary", new Runnable() { @Override public void run() { shKind = "draw"; shAmt = ""; shWho = ""; shNote = ""; shMode = "cash"; sharePayForm(); } }));
@@ -336,6 +336,7 @@ final class Sheets {
     }
 
     private void addShareRow(LinearLayout box, String name, double share, double paid) {
+        share = Math.round(share); paid = Math.round(paid);
         LinearLayout row = Ui.v(c);
         row.setBackground(Ui.rr(Ui.SURFACE2, 0, 12));
         Ui.pad(row, 12, 10, 12, 10);
