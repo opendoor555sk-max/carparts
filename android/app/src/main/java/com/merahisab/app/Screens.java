@@ -311,7 +311,7 @@ final class Screens {
         Ui.pad(acts0, 10, 12, 10, 0);
         acts0.addView(bigBtn("🧾", "+ વેચાણ", "રોકડ કે ઉધાર", "#F59E0B", "#B45309", new Runnable() { @Override public void run() { a.sheets.askSale(); } }), btnLp(true));
         acts0.addView(bigBtn("📦", "+ ખરીદી", "રોકડ કે ઉધાર", "#8B5CF6", "#6D28D9", new Runnable() { @Override public void run() { a.sheets.askPurchase(); } }), btnLp(false));
-        root.addView(acts0);
+        if (!a.db.settings.biz.equals("service")) root.addView(acts0);
         LinearLayout acts1 = Ui.h(c), acts2 = Ui.h(c);
         Ui.pad(acts1, 10, 12, 10, 0); Ui.pad(acts2, 10, 8, 10, 0);
         acts1.addView(bigBtn("↗", "+ આવક / વેચાણ", "વેચાણ કે આવક નોંધો", "#22C55E", "#15803D", new Runnable() { @Override public void run() { a.sheets.askIncome(); } }), btnLp(true));
@@ -1935,11 +1935,11 @@ final class Screens {
         tiles.add(masterTile("📒", "ખાતાવહી", "બધા ખાતા અને બાકી", new Runnable() { @Override public void run() { a.kf = "all"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("👥", "ગ્રાહકો", "જેમની પાસેથી લેવાના", new Runnable() { @Override public void run() { a.kf = "customer"; a.kq = ""; a.go("khata"); } }));
         tiles.add(masterTile("🏪", "લેણદારો", "જેમને આપવાના", new Runnable() { @Override public void run() { a.kf = "creditor"; a.kq = ""; a.go("khata"); } }));
-        tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.products.size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📦", "પ્રોડક્ટ / માલ", a.db.products.size() + " પ્રોડક્ટ", new Runnable() { @Override public void run() { sh.prodSheet(); } }));
         if (a.db.settings.isRim()) tiles.add(masterTile("🔧", "જોબ કામ (કારીગર)", "મોકલ્યું / આવ્યું", new Runnable() { @Override public void run() { sh.jobSheet(); } }));
-        tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
-        tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));
-        tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.listSheet("godowns"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🗂", "માલ વર્ગ", Sheets.listOf(a.db.settings.groups).size() + " વર્ગ", new Runnable() { @Override public void run() { sh.listSheet("groups"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("📏", "એકમ", "નંગ, કિલો...", new Runnable() { @Override public void run() { sh.listSheet("units"); } }));
+        if (!a.db.settings.biz.equals("service")) tiles.add(masterTile("🏭", "ગોડાઉન", Sheets.listOf(a.db.settings.godowns).size() + " ગોડાઉન", new Runnable() { @Override public void run() { sh.listSheet("godowns"); } }));
         tiles.add(masterTile("🎯", "ખર્ચ કેન્દ્ર", Sheets.listOf(a.db.settings.centres).size() + " કેન્દ્ર", new Runnable() { @Override public void run() { sh.listSheet("centres"); } }));
         tiles.add(masterTile("🧾", "ખર્ચ વર્ગ", "વર્ગ મુજબ ખર્ચ", new Runnable() { @Override public void run() { sh.expCatSheet(); } }));
         if (!a.isStaff()) {
@@ -2022,7 +2022,7 @@ final class Screens {
         root.addView(sectionHead("બધા સેટિંગ", null, null));
 
         List<View> biz = new ArrayList<>();
-        biz.add(srowT("🏪", Color.parseColor("#2196F3"), "વ્યવસાયનો પ્રકાર", s.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર (સેવા નોંધ ચાલુ)" : s.isRim() ? "દુકાન / સ્ટોર · રિમ પ્લેટ (એક્સચેન્જ, ઘેરા, જોબ કામ)" : "દુકાન / સ્ટોર · બદલવા અહીં દબાવો", null, null, new Runnable() { @Override public void run() { sh.bizSheet(); } }));
+        biz.add(srowT("🏪", Color.parseColor("#2196F3"), "વ્યવસાયનો પ્રકાર", s.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર (સેવા નોંધ ચાલુ)" : s.isRim() ? "દુકાન / ગોડાઉન · રિમ પ્લેટ (એક્સચેન્જ, ઘેરા, જોબ કામ)" : "દુકાન / ગોડાઉન · બદલવા અહીં દબાવો", null, null, new Runnable() { @Override public void run() { sh.bizSheet(); } }));
         biz.add(srowT("▦", PURP, "બિઝનેસ સેટઅપ", "UPI અને QR વિગતો", null, null, new Runnable() { @Override public void run() { sh.bizSetupSheet(); } }));
 
         List<View> app = new ArrayList<>();

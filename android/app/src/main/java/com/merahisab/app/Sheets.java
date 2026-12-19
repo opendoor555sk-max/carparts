@@ -613,7 +613,7 @@ final class Sheets {
             hs.addView(cl);
             s.add(hs);
         }
-        boolean prodOn = !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
+        boolean prodOn = !a.db.settings.biz.equals("service") && !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || (f.type.equals("income") && (f.sale || !f.lines.isEmpty())) || (f.type.equals("expense") && (f.purch || !f.lines.isEmpty())));
         if (prodOn) {
             s.add(Ui.label(c, "માલ (એકથી વધુ ઉમેરી શકો)"));
             for (int i = 0; i < f.lines.size(); i++) {
@@ -1141,7 +1141,7 @@ final class Sheets {
         s.add(srow("રિમાઇન્ડર ઇતિહાસ", "કોને કોને મોકલ્યું", null, new Runnable() { @Override public void run() { reminderHistorySheet(); } }));
         s.add(srow("અવાજ ટેસ્ટ લૉગ", "શું બોલ્યા, એપ શું સમજ્યું", null, new Runnable() { @Override public void run() { voiceLogSheet(); } }));
         s.add(srow("એપે શીખેલું", a.db.learn.size() + " નામ શીખ્યા", null, new Runnable() { @Override public void run() { learnedSheet(); } }));
-        s.add(srow("વ્યવસાયનો પ્રકાર", a.db.settings.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર" : a.db.settings.isRim() ? "દુકાન / સ્ટોર · રિમ પ્લેટ" : "દુકાન / સ્ટોર", null, new Runnable() { @Override public void run() { bizSheet(); } }));
+        s.add(srow("વ્યવસાયનો પ્રકાર", a.db.settings.biz.equals("service") ? "સર્વિસ પ્રોવાઈડર" : a.db.settings.isRim() ? "દુકાન / ગોડાઉન · રિમ પ્લેટ" : "દુકાન / ગોડાઉન", null, new Runnable() { @Override public void run() { bizSheet(); } }));
         s.add(srow("સેટિંગ્સ", "થીમ, પિન, બેકઅપ", null, new Runnable() { @Override public void run() { close(); a.go("more"); } }));
         s.add(srow("બેકઅપ લો", a.backupTimeText(), null, new Runnable() { @Override public void run() { backupSheet(); } }));
         if (!a.db.settings.pinHash.isEmpty()) s.add(srow("હમણાં લૉક કરો", "એપ ફરી ખોલવા પિન જોઈશે", null, new Runnable() { @Override public void run() { close(); a.showPin("unlock", null); } }));
@@ -2412,13 +2412,26 @@ final class Sheets {
         s.show();
     }
 
+    private boolean bizOpen = false;
+
     void bizSheet() {
         final Model.Settings st = a.db.settings;
         Ui.Sheet s = open("વ્યવસાયનો પ્રકાર");
-        s.add(Ui.btn(c, "દુકાન / સ્ટોર", st.biz.equals("store") && !st.isRim() ? "primary" : "ghost", new Runnable() { @Override public void run() { st.biz = "store"; if ("rimplate".equals(st.bizCat)) st.bizCat = ""; a.save(); close(); a.render(); } }));
-        s.add(Ui.btn(c, "દુકાન / સ્ટોર · રિમ પ્લેટ", st.isRim() ? "primary" : "ghost", new Runnable() { @Override public void run() { st.biz = "store"; st.bizCat = "rimplate"; a.save(); close(); a.render(); } }));
-        s.add(Ui.btn(c, "સર્વિસ પ્રોવાઈડર", st.biz.equals("service") ? "primary" : "ghost", new Runnable() { @Override public void run() { st.biz = "service"; if ("rimplate".equals(st.bizCat)) st.bizCat = ""; a.save(); close(); a.render(); } }));
-        s.add(Ui.btn(c, "બંધ કરો", "ghost", new Runnable() { @Override public void run() { close(); } }));
+        boolean shop = st.biz.equals("store");
+        s.add(Ui.btn(c, "🏪 દુકાન / ગોડાઉન " + (bizOpen ? "▲" : "▼"), shop ? "primary" : "ghost", new Runnable() { @Override public void run() { bizOpen = !bizOpen; bizSheet(); } }));
+        if (bizOpen || shop) {
+            String[][] types = {{"", "સામાન્ય દુકાન / ગોડાઉન"}, {"rimplate", "રિમ પ્લેટ (એક્સચેન્જ, ઘેરા, સ્ક્રેપ, જોબ કામ)"}};
+            LinearLayout list = Ui.v(c);
+            for (final String[] t : types) {
+                boolean on = shop && (t[0].isEmpty() ? !st.isRim() : t[0].equals(st.bizCat));
+                list.addView(Ui.btn(c, (on ? "✓ " : "") + t[1], on ? "primary" : "ghost", new Runnable() { @Override public void run() {
+                    st.biz = "store"; st.bizCat = t[0]; bizOpen = false; a.save(); close(); a.render();
+                } }));
+            }
+            s.add(scrollBox(list, 260));
+        }
+        s.add(Ui.btn(c, "🛠 સર્વિસ પ્રોવાઈડર", st.biz.equals("service") ? "primary" : "ghost", new Runnable() { @Override public void run() { st.biz = "service"; if ("rimplate".equals(st.bizCat)) st.bizCat = ""; bizOpen = false; a.save(); close(); a.render(); } }));
+        s.add(Ui.btn(c, "બંધ કરો", "ghost", new Runnable() { @Override public void run() { bizOpen = false; close(); } }));
         s.show();
     }
 
