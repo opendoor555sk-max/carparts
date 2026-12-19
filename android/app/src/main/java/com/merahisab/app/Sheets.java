@@ -1642,6 +1642,7 @@ final class Sheets {
                 Model.Product p = ex != null ? ex : new Model.Product();
                 if (ex == null) { p.id = a.uid(); a.db.products.add(p); }
                 p.name = n; p.rate = parseD(pfRate); p.unit = pfUnit; p.openQty = parseD(pfQty); p.group = pfGroup; p.godown = pfGodown;
+                a.db.settings.productMode = true;
                 a.save(); prodSheet(); a.render();
             }
         }));
