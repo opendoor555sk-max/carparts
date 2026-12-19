@@ -30,7 +30,7 @@ public final class Model {
         TYPES.put("paid", new TypeInfo("paid", "પૈસા ચૂકવ્યા", true, -1, +1, "creditor"));
         TYPES.put("income", new TypeInfo("income", "આવક", false, +1, 0, "customer"));
         TYPES.put("expense", new TypeInfo("expense", "ખર્ચ", false, -1, 0, "creditor"));
-        TYPES.put("xin", new TypeInfo("xin", "એક્સચેન્જમાં આવ્યું", false, 0, 0, "customer"));
+        TYPES.put("xin", new TypeInfo("xin", "ઘેરા / સ્ક્રેપ આવ્યું (એક્સચેન્જ)", false, 0, 0, "customer"));
         TYPES.put("xbuy", new TypeInfo("xbuy", "ઘેરા ખરીદી (એક્સચેન્જ)", false, -1, 0, "customer"));
         TYPES.put("xbuyc", new TypeInfo("xbuyc", "ઘેરા ખરીદી (એક્સચેન્જ)", true, 0, -1, "customer"));
         TYPES.put("jobout", new TypeInfo("jobout", "જોબ કામ મોકલ્યું", false, 0, 0, "creditor"));

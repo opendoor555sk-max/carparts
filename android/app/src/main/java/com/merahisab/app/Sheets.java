@@ -887,7 +887,7 @@ final class Sheets {
         rec.date = f.date;
         rec.type = f.type;
         rec.partyId = pid;
-        rec.amount = amt;
+        rec.amount = payAmt; // only the money actually received / due; GHERA is stock, not cash
         rec.note = noteTxt;
         rec.mode = (f.type.equals("gave") || f.type.equals("took")) ? "" : f.mode;
         rec.cat = f.type.equals("expense") ? f.cat : "";
@@ -917,12 +917,12 @@ final class Sheets {
             xr.id = a.uid();
             xr.ts = rec.ts + 2; xr.upd = xr.ts; xr.by = rec.by;
             xr.date = f.date;
-            xr.type = f.type.equals("gave") ? "xbuyc" : "xbuy";
-            xr.mode = f.type.equals("gave") ? "" : f.mode;
+            xr.type = "xin";
+            xr.mode = "";
             xr.partyId = pid;
             xr.items = xItems.toString();
             xr.amount = xv;
-            xr.note = "ઘેરા ખરીદી (એક્સચેન્જ) · " + xNote;
+            xr.note = "ઘેરા / સ્ક્રેપ સ્ટોકમાં આવ્યું (એક્સચેન્જ, રોકડ નહીં) · " + xNote;
             a.db.txns.add(xr);
         }
         double netAmt = payAmt;
