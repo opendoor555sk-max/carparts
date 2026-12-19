@@ -638,7 +638,7 @@ final class Sheets {
                 s.add(Ui.label(c, "એક્સચેન્જ: નંગ / જથ્થો"));
                 fXQty = Ui.fld(c, "0", f.xQty, Ui.IN_NUM);
                 s.add(fXQty);
-                s.add(Ui.label(c, "એક્સચેન્જ: એક નંગનો ભાવ (₹) · બિલમાંથી ઓછા થશે"));
+                s.add(Ui.label(c, "ઘેરાની કિંમત (એક નંગ, ₹) · કુલ વેચાણમાં ઉમેરાશે, બાકીમાં નહીં"));
                 fXRate = Ui.fld(c, "0", f.xRate, Ui.IN_NUM);
                 s.add(fXRate);
             }
@@ -798,9 +798,10 @@ final class Sheets {
         amt = total;
         Model.Product xp = (f.id == null && (f.type.equals("gave") || f.type.equals("income"))) ? a.db.product(f.xProdId) : null;
         double xq = xp == null ? 0 : parseD(f.xQty), xv = xq * parseD(f.xRate);
+        double payAmt = amt;
         if (xp != null && xq > 0) {
-            if (xv > amt) { a.toast("એક્સચેન્જની રકમ બિલ કરતાં વધારે છે"); return; }
-            noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "એક્સચેન્જ: " + xp.name + " × " + Fmt.plain(xq) + " = " + Fmt.money(xv) + " ઓછા";
+            amt = payAmt + xv;
+            noteTxt = (noteTxt.isEmpty() ? "" : noteTxt + " · ") + "એક્સચેન્જ ભાવ " + Fmt.money(payAmt) + " + ઘેરા " + xp.name + " × " + Fmt.plain(xq) + " " + Fmt.money(xv) + " = કુલ " + Fmt.money(amt);
         }
         if (!Fmt.validIso(f.date)) { a.toast("તારીખ પસંદ કરો"); return; }
         String pid = null;
@@ -861,7 +862,7 @@ final class Sheets {
             xr.note = "ઘેરા ખરીદી (એક્સચેન્જ) · " + xp.name + " × " + Fmt.plain(xq) + " · " + Fmt.money(xv);
             a.db.txns.add(xr);
         }
-        double netAmt = (xp != null && xq > 0) ? amt - xv : amt;
+        double netAmt = payAmt;
         double paidNow = (paidOn && f.id == null) ? Math.min(parseD(f.paid), netAmt) : 0;
         if (paidNow > 0 && pid != null) {
             Model.Txn pr = new Model.Txn();

@@ -214,6 +214,10 @@ public final class I18n {
         put("માલ ખરીદી", "माल खरीदी", "Goods purchase");
         put("વેચાણ", "बिक्री", "Sale");
         put("ઘેરા ખરીદી (એક્સચેન્જ)", "घेरा खरीदी (एक्सचेंज)", "GHERA purchase (exchange)");
+        put("ઘેરાની કિંમત (એક નંગ, ₹) · કુલ વેચાણમાં ઉમેરાશે, બાકીમાં નહીં", "घेरे की कीमत (एक नग, ₹) · कुल बिक्री में जुड़ेगी, बाकी में नहीं", "GHERA value (per piece, ₹) · added to total sale, not to dues");
+        put("એક્સચેન્જ ભાવ", "एक्सचेंज भाव", "Exchange price");
+        put("ઘેરા", "घेरा", "GHERA");
+        put("કુલ", "कुल", "Total");
         put("+ વેચાણ", "+ बिक्री", "+ Sale");
         put("+ ખરીદી", "+ खरीदी", "+ Purchase");
         put("રોકડ કે ઉધાર", "नकद या उधार", "Cash or Credit");
