@@ -476,7 +476,7 @@ final class Sheets {
             hs.addView(cl);
             s.add(hs);
         }
-        boolean prodOn = a.db.settings.productMode && !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense"));
+        boolean prodOn = !a.db.products.isEmpty() && (f.type.equals("gave") || f.type.equals("took") || f.type.equals("income") || f.type.equals("expense"));
         if (prodOn) {
             s.add(Ui.label(c, "પ્રોડક્ટ"));
             android.widget.HorizontalScrollView hs = new android.widget.HorizontalScrollView(c);
