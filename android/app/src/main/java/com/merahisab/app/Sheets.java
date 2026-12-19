@@ -175,13 +175,13 @@ final class Sheets {
 
     // ---------- new-note flow ----------
     void askIncome() {
-        ask("👛", "શું આ ખાતા ગ્રાહકની વસૂલી છે?", "ખાતામાં નોંધો", new Runnable() { @Override public void run() { pickSheet("customer", "got"); } },
-                "સીધી વેચાણ", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "income"; f.lock = true; openEntry(f); } });
+        ask("👛", "વેચાણ કયા ગ્રાહકને?", "ખાતાવાળા ગ્રાહકને (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("customer", "gave"); } },
+                "રોકડ વેચાણ (વૉક-ઇન)", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "income"; f.lock = true; openEntry(f); } });
     }
 
     void askExpense() {
-        ask("🏪", "શું આ લેણદારને ચૂકવણી છે?", "હા, લેણદારને ચૂકવણી", new Runnable() { @Override public void run() { pickSheet("creditor", "paid"); } },
-                "ના, સીધો ખર્ચ", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "expense"; f.lock = true; openEntry(f); } });
+        ask("🏪", "ખરીદી કોની પાસેથી?", "ખાતાવાળા સપ્લાયર પાસેથી (ઉધાર)", new Runnable() { @Override public void run() { pickSheet("creditor", "took"); } },
+                "રોકડ ખરીદી / ખર્ચ", new Runnable() { @Override public void run() { Form f = new Form(); f.type = "expense"; f.lock = true; openEntry(f); } });
     }
 
     // ---------- party picker ----------
